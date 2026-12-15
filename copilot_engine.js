@@ -29,7 +29,7 @@
         { symbol: 'SUIUSDT', name: 'Sui', ticker: 'SUI', cat: 'momentum', stakingApr: 3.5 },
         { symbol: 'NEARUSDT', name: 'NEAR Protocol', ticker: 'NEAR', cat: 'momentum', stakingApr: 7.2 },
         { symbol: 'LTCUSDT', name: 'Litecoin', ticker: 'LTC', cat: 'conservative', stakingApr: null },
-        { symbol: 'MATICUSDT', name: 'Polygon', ticker: 'MATIC', cat: 'dip', stakingApr: 4.6 },
+        { symbol: 'POLUSDT', name: 'Polygon', ticker: 'POL', cat: 'dip', stakingApr: 4.6 },
         { symbol: 'SHIBUSDT', name: 'Shiba Inu', ticker: 'SHIB', cat: 'momentum', stakingApr: null },
         { symbol: 'INJUSDT', name: 'Injective', ticker: 'INJ', cat: 'yield', stakingApr: 16.42 }
     ];
@@ -306,12 +306,19 @@
 
         // 1. Render Top Picks Cards
         if (dom.topPicksContainer && coinRatings.length > 0) {
-            // Pick #1: Absolute highest score
-            const topOverall = coinRatings[0];
-            // Pick #2: Conservative pick (BTC or ETH with highest score)
-            const topConservative = coinRatings.find(c => c.cat === 'conservative') || coinRatings[1];
-            // Pick #3: Yield / Staking Pick (INJ Hydro Protocol)
-            const topYield = coinRatings.find(c => c.symbol === 'INJUSDT') || coinRatings.find(c => c.stakingApr > 5);
+            const usedSyms = new Set();
+            const pickUnique = (pred) => {
+                const found = coinRatings.find(c => !usedSyms.has(c.symbol) && pred(c))
+                    || coinRatings.find(c => !usedSyms.has(c.symbol));
+                if (found) usedSyms.add(found.symbol);
+                return found;
+            };
+            // Pick #1: Highest non-staking-only momentum/trend setup (or top overall)
+            const topOverall = pickUnique(c => c.actionType !== 'stake') || pickUnique(() => true);
+            // Pick #2: Conservative anchor (BTC/ETH/BNB/LTC) strictly distinct from #1
+            const topConservative = pickUnique(c => c.cat === 'conservative');
+            // Pick #3: Yield / Staking pick strictly distinct from #1 and #2
+            const topYield = pickUnique(c => c.symbol === 'INJUSDT' || (c.stakingApr && c.stakingApr >= 5));
 
             const picks = [
                 {
@@ -351,7 +358,7 @@
                             <div class="pick-price-box">
                                 <span class="pick-price-val">${formatMoney(item.price)}</span>
                                 <span class="pick-change ${item.change24h >= 0 ? 'text-green' : 'text-red'}">
-                                    ${item.change24h >= 0 ? '+' : ''}${item.change24h.toFixed(2)}% (24h)
+                                    ${item.change24h >= 0 ? '+' : ''}${item.change24h.toFixed(2).replace('.', ',')} % (24h)
                                 </span>
                             </div>
                         </div>
@@ -424,7 +431,7 @@
                         ${formatMoney(coin.price)}
                     </td>
                     <td style="font-family: 'JetBrains Mono', monospace; color: ${coin.change24h >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'}; font-weight: 600;">
-                        ${coin.change24h >= 0 ? '+' : ''}${coin.change24h.toFixed(2)}%
+                        ${coin.change24h >= 0 ? '+' : ''}${coin.change24h.toFixed(2).replace('.', ',')} %
                     </td>
                     <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;">
                         ${coin.rsi}
@@ -448,186 +455,177 @@
     function runInvestmentCheck() {
         if (!dom.checkerResultBox) return;
 
-        const symbol = dom.checkerCoinSelect ? dom.checkerCoinSelect.value : 'BTCUSDT';
+        let symbol = dom.checkerCoinSelect ? dom.checkerCoinSelect.value : 'BTCUSDT';
+        if (symbol === 'MATICUSDT') symbol = 'POLUSDT';
         const rawAmount = parseFloat(dom.checkerAmountInput ? dom.checkerAmountInput.value : 1000) || 1000;
         const currentCurr = (window.getCurrentCurrency && window.getCurrentCurrency()) || 'EUR';
         const eurRate = (window.getEurRate && window.getEurRate()) || 0.92;
+        const currSym = currentCurr === 'USD' ? '$' : '€';
 
-        // Update currency labels
-        if (dom.checkerCurrencyLabel) dom.checkerCurrencyLabel.textContent = currentCurr === 'USD' ? '$' : '€';
-        if (dom.checkerCurrTag) dom.checkerCurrTag.textContent = currentCurr;
+        if (dom.checkerCurrencyLabel) dom.checkerCurrencyLabel.textContent = currentCurr;
+        if (dom.checkerCurrTag) dom.checkerCurrTag.textContent = currSym;
 
-        // Find rating item (Crypto or Stock from DayTraderSkill) or provide instant baseline metrics
-        let item = coinRatings.find(c => c.symbol === symbol);
+        // 1. Check Single-Source-of-Truth store FIRST so Cockpit === Calculator === Hero!
+        const truth = (window.OracleTruth && typeof window.OracleTruth.get === 'function')
+            ? window.OracleTruth.get(symbol)
+            : null;
+
         let stockInfo = null;
-        if (!item && window.DayTraderSkill && Array.isArray(window.DayTraderSkill.STOCK_UNIVERSE)) {
+        if (window.DayTraderSkill && Array.isArray(window.DayTraderSkill.STOCK_UNIVERSE)) {
             stockInfo = window.DayTraderSkill.STOCK_UNIVERSE.find(s => s.symbol === symbol);
         }
+
+        let item = coinRatings.find(c => c.symbol === symbol);
         if (!item && stockInfo) {
             item = {
                 symbol: stockInfo.symbol,
                 name: stockInfo.name,
                 ticker: stockInfo.symbol,
-                price: stockInfo.price,
-                change24h: stockInfo.change,
-                rsi: String(stockInfo.rsi),
-                volatility: '2.6',
-                discountFromHigh: 3.2,
-                scores: { total: stockInfo.change >= 1 ? 82 : 71 },
+                price: truth ? truth.price : stockInfo.price,
+                change24h: truth ? truth.change24hPct : stockInfo.change,
+                rsi: truth ? truth.rsi.toFixed(1) : String(stockInfo.rsi),
+                volatility: '2.8',
+                discountFromHigh: 3.5,
+                scores: { total: truth ? truth.confidence : (stockInfo.change >= 0.8 ? 78 : 66) },
                 isStock: true
             };
         }
         if (!item) {
             const meta = COPILOT_COINS.find(c => c.symbol === symbol) || { symbol: 'BTCUSDT', name: 'Bitcoin', ticker: 'BTC' };
-            const defPrices = { BTCUSDT: 97215, ETHUSDT: 3215, SOLUSDT: 186.37, BNBUSDT: 645, XRPUSDT: 2.42, ADAUSDT: 0.96, DOGEUSDT: 0.34, AVAXUSDT: 38.5, LINKUSDT: 17.82, DOTUSDT: 7.4, SUIUSDT: 3.45, NEARUSDT: 5.8, LTCUSDT: 104, MATICUSDT: 0.54, SHIBUSDT: 0.000024, INJUSDT: 24.8 };
+            const defPrices = { BTCUSDT: 89400, ETHUSDT: 3180, SOLUSDT: 186.4, BNBUSDT: 640, XRPUSDT: 2.38, ADAUSDT: 0.94, DOGEUSDT: 0.32, AVAXUSDT: 37.5, LINKUSDT: 17.8, DOTUSDT: 7.2, SUIUSDT: 3.4, NEARUSDT: 5.6, LTCUSDT: 102, POLUSDT: 0.54, SHIBUSDT: 0.000023, INJUSDT: 24.6 };
             item = {
                 symbol: meta.symbol,
                 name: meta.name,
                 ticker: meta.ticker,
-                price: defPrices[meta.symbol] || 100,
-                change24h: 2.35,
-                rsi: '46.2',
-                volatility: '3.8',
-                discountFromHigh: 6.4,
-                scores: { total: 84 }
+                price: truth ? truth.price : (defPrices[meta.symbol] || 100),
+                change24h: truth ? truth.change24hPct : 1.85,
+                rsi: truth ? truth.rsi.toFixed(1) : '47.5',
+                volatility: '3.4',
+                discountFromHigh: 5.2,
+                scores: { total: truth ? truth.confidence : 76 }
             };
         }
 
-        // Calculations for user's entered amount
-        // Note: item.price is in USD
-        const amountInUSD = currentCurr === 'EUR' ? (rawAmount / eurRate) : rawAmount;
-        const coinAmount = item.price > 0 ? (amountInUSD / item.price) : 0;
-        const coinAmountStr = coinAmount < 0.0001 ? coinAmount.toFixed(6) : (coinAmount < 1 ? coinAmount.toFixed(4) : coinAmount.toFixed(2));
+        // Canonical Price, Stop-Loss, Take-Profit & CRV (100% synced with Cockpit when truth exists!)
+        const unitPriceNative = truth ? truth.price : item.price;
+        const isEurNative = (window.isStockSymbol && symbol.endsWith('.DE'));
+        let amountInNative;
+        if (isEurNative) {
+            amountInNative = currentCurr === 'USD' ? (rawAmount * eurRate) : rawAmount;
+        } else {
+            amountInNative = currentCurr === 'EUR' ? (rawAmount / eurRate) : rawAmount;
+        }
 
-        // Stop Loss distance (between 3.5% and 8.0% based on volatility)
-        const vol = parseFloat(item.volatility) || 3.5;
-        const slDistPct = Math.min(8.0, Math.max(3.5, vol * 1.15));
+        const coinAmount = unitPriceNative > 0 ? (amountInNative / unitPriceNative) : 0;
+        const coinAmountStr = coinAmount < 0.001
+            ? coinAmount.toLocaleString('de-DE', { minimumFractionDigits: 6, maximumFractionDigits: 6 })
+            : (coinAmount < 1
+                ? coinAmount.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+                : coinAmount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+        const slPriceNative = truth ? truth.stopLoss : (unitPriceNative * 0.968);
+        const tpPriceNative = truth ? truth.tp1 : (unitPriceNative * 1.068);
+        const slDistPct = truth ? truth.riskPct : (((unitPriceNative - slPriceNative) / unitPriceNative) * 100);
+        const tpDistPct = truth ? truth.tp1Pct : (((tpPriceNative - unitPriceNative) / unitPriceNative) * 100);
+        const crvNum = truth ? truth.crv : (tpDistPct / Math.max(0.1, slDistPct));
+        const crvStr = crvNum.toFixed(2).replace('.', ',');
+
         const riskAmount = rawAmount * (slDistPct / 100);
-        const slPriceUSD = item.price * (1 - (slDistPct / 100));
-
-        // Target 1 (Fibonacci TP ~ 2.4x Stop Loss distance)
-        const tpDistPct = Math.max(slDistPct * 2.3, 10.8);
         const profitAmount = rawAmount * (tpDistPct / 100);
-        const tpPriceUSD = item.price * (1 + (tpDistPct / 100));
 
-        const crv = (tpDistPct / slDistPct).toFixed(2);
+        const fmtLocalCurr = (v) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currSym}`;
+        const amountFormatted = fmtLocalCurr(rawAmount);
+        const riskFormatted = fmtLocalCurr(riskAmount);
+        const profitFormatted = fmtLocalCurr(profitAmount);
 
-        // Formatted display values
-        const amountFormatted = currentCurr === 'EUR' ? `${rawAmount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${rawAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const riskFormatted = currentCurr === 'EUR' ? `${riskAmount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${riskAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const profitFormatted = currentCurr === 'EUR' ? `${profitAmount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${profitAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const rsiNum = truth ? truth.rsi : (parseFloat(item.rsi) || 50);
+        const totalScore = truth ? truth.confidence : (item.scores.total || 72);
+        const canonicalSignal = truth ? truth.signal : (totalScore >= 68 ? 'BUY' : (rsiNum > 66 ? 'SELL' : 'NEUTRAL'));
 
-        const rsiNum = parseFloat(item.rsi) || 50;
-        const changeNum = item.change24h || 0;
-        const totalScore = item.scores.total || 70;
-
-        let verdictType = 'BUY'; // 'BUY', 'WAIT', 'AVOID', 'STAKE'
         let verdictTitle = '';
         let verdictSubtitle = '';
         let verdictBadgeClass = '';
         let dcaAdvice = '';
         let justification = '';
 
-        if (symbol === 'INJUSDT') {
-            verdictType = 'STAKE';
-            verdictTitle = 'PASSIVES CASHFLOW-STAKING EMPFOHLEN (16.42% APR)';
-            verdictSubtitle = `Für Injective wird anstelle eines reinen Spot-Kaufs das Liquid Staking im Hydro Protocol angeraten.`;
-            verdictBadgeClass = 'verdict-badge-stake';
-            const yearlyYield = rawAmount * 0.1642;
-            const monthlyYield = yearlyYield / 12;
-            const yearlyYieldFormatted = currentCurr === 'EUR' ? `${yearlyYield.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${yearlyYield.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            const monthlyYieldFormatted = currentCurr === 'EUR' ? `${monthlyYield.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${monthlyYield.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            justification = `Injective bietet mit 16.42% nativem Staking-Ertrag auf Injective (injective-1) eine der attraktivsten realen Cashflow-Renditen im Krypto-Sektor. Bei Ihrem geplanten Betrag von <strong>${amountFormatted}</strong> erhalten Sie ca. <strong>${yearlyYieldFormatted} pro Jahr</strong> (ca. <strong>${monthlyYieldFormatted} monatlich</strong>) an stetig anwachsendem Ertrag, ohne auf kurzfristiges Kurs-Timing angewiesen zu sein.`;
-            dcaAdvice = `Taktische Empfehlung: Investieren Sie die ${amountFormatted} direkt in den Liquid-Staking-Pool (hINJ) und nutzen Sie den ECC-Autopiloten für vollautomatisches Reinvestieren (Auto-Compound bis zu 28.6% APY).`;
-        } else if (totalScore >= 70 && rsiNum <= 56 && changeNum < 10) {
-            verdictType = 'BUY';
-            verdictTitle = 'INVESTMENT HEUTE ANGERATEN // GÜNSTIGES KAUF-TIMING';
-            verdictSubtitle = `Solider Einstieg: Trend intakt, RSI(${rsiNum}) im Sweet-Spot, überzeugendes Chance-Risiko-Verhältnis.`;
+        if (canonicalSignal === 'BUY') {
+            verdictTitle = `KAUFSIGNAL BESTÄTIGT · EINSTIEG BEI CRV 1:${crvStr}`;
+            verdictSubtitle = `Übereinstimmend mit dem Entscheidungs-Cockpit: Trend & RSI (${rsiNum.toFixed(1).replace('.', ',')}) stützen den Einstieg.`;
             verdictBadgeClass = 'verdict-badge-buy';
-            justification = `Der Markt für <strong>${item.name} (${item.ticker})</strong> befindet sich aktuell in einer vorteilhaften Konstellation: Der Kurs notiert stabil über den gleitenden Durchschnitten. Der RSI(14) liegt mit <strong>${rsiNum}</strong> im neutral-bullischen Kaufkorridor (keine Überhitzung). Das berechnete Chance-Risiko-Verhältnis von <strong>1 : ${crv}</strong> spricht klar für eine Positionseröffnung.`;
-            const halfAmt = rawAmount * 0.5;
-            const halfAmtFormatted = currentCurr === 'EUR' ? `${halfAmt.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : `$${halfAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            dcaAdvice = `Empfohlene Tranchen-Order für ${amountFormatted}: Investieren Sie 50% (${halfAmtFormatted}) sofort zum Marktpreis. Platzieren Sie die restlichen 50% (${halfAmtFormatted}) als Limit-Kauforder bei ${formatMoney(item.price * 0.972)} (Fibonacci Support).`;
-        } else if ((rsiNum > 58 && rsiNum <= 68) || (changeNum >= 7 && changeNum <= 18) || (item.discountFromHigh < 2.5)) {
-            verdictType = 'WAIT';
-            verdictTitle = 'VOM SOFORTKAUF WIRD ABGERATEN // RÜCKSETZER / DIP ABWARTEN';
-            verdictSubtitle = `Kurzfristig heiß gelaufen (24h: ${changeNum >= 0 ? '+' : ''}${changeNum.toFixed(2)}%, RSI: ${rsiNum}). Gefahr eines Kaufs am Zwischenhoch.`;
-            verdictBadgeClass = 'verdict-badge-wait';
-            justification = `Für <strong>${item.name} (${item.ticker})</strong> wird von einer ungeduldigen Market-Order zum aktuellen Zeitpunkt <strong>abgeraten</strong>. Der Kurs hat in den letzten 24 Stunden stark zugelegt (+${changeNum.toFixed(2)}%) und der RSI(14) nähert sich mit ${rsiNum} der überkauften Zone. Historisch führen solche Niveaus häufig zu vorübergehenden Gewinnmitnahmen ("Pullbacks").`;
-            const pullbackPrice = formatMoney(item.price * 0.952);
-            dcaAdvice = `Taktische Empfehlung: Jagen Sie den Kursen nicht hinterher! Platzieren Sie für Ihre ${amountFormatted} eine Limit-Order bei ${pullbackPrice} (nächstes Fibonacci-Retracement), um von einem gesunden Rücksetzer zu profitieren.`;
-        } else {
-            verdictType = 'AVOID';
-            verdictTitle = 'VOM KAUF WIRD AKTUELL ABGERATEN // ERHÖHTES RISIKO';
-            verdictSubtitle = `Überkaufte Marktphase (RSI > 68) oder anhaltender Abwärtsdruck. Erhöhtes Verlustrisiko.`;
+            justification = `Für <strong>${item.name} (${item.ticker})</strong> liegt ein konsistentes Kaufsignal (${totalScore}/100 Punkte) vor. Der Stop-Loss bei <strong>${formatMoney(slPriceNative, 2, symbol)}</strong> begrenzt das Verlustrisiko exakt auf <strong>-${riskFormatted} (-${slDistPct.toFixed(1).replace('.', ',')} %)</strong>, während das erste Kursziel bei <strong>${formatMoney(tpPriceNative, 2, symbol)}</strong> ein Gewinnpotenzial von <strong>+${profitFormatted}</strong> bietet.`;
+            const halfAmt = fmtLocalCurr(rawAmount * 0.5);
+            dcaAdvice = `Tranchen-Strategie: 50 % (${halfAmt}) direkt zum aktuellen Kurs (${formatMoney(unitPriceNative, 2, symbol)}) eröffnen, weitere 50 % (${halfAmt}) bei Bestätigung oder leichtem Rücksetzer nachlegen.`;
+        } else if (canonicalSignal === 'SELL') {
+            verdictTitle = `VERKAUFSIGNAL / ÜBERHITZUNG · NEUEINSTIEG ZURÜCKSTELLEN`;
+            verdictSubtitle = `Übereinstimmend mit dem Entscheidungs-Cockpit: RSI (${rsiNum.toFixed(1).replace('.', ',')}) bzw. Widerstand mahnt zur Vorsicht.`;
             verdictBadgeClass = 'verdict-badge-avoid';
-            justification = `Zum aktuellen Zeitpunkt wird von einem Kauf von <strong>${item.name} (${item.ticker})</strong> <strong>ausdrücklich abgeraten</strong>. Der Coin weist mit einem Gesamt-Score von ${totalScore}/100 und RSI von ${rsiNum} ein ungünstiges Chance-Risiko-Verhältnis auf. Die Gefahr eines sofortigen Kursrückschlags übersteigt das realistische Aufwärtspotenzial.`;
-            dcaAdvice = `Handlungsempfehlung: Schonen Sie Ihr Kapital von ${amountFormatted}. Weichen Sie stattdessen auf stärkere Qualitäts-Assets aus (z. B. Bitcoin) oder nutzen Sie planbare Cashflow-Renditen wie Liquid Staking.`;
+            justification = `Für <strong>${item.name} (${item.ticker})</strong> signalisiert die zentrale Signal-Engine aktuell Gewinnmitnahme-Risiko (${totalScore}/100 Punkte). Ein sofortiger Kauf würde gegen einen nahen Widerstand anlaufen.`;
+            dcaAdvice = `Kapitalschutz: Halten Sie Ihre ${amountFormatted} als Liquiditätsreserve bereit und setzen Sie im Alarm-Builder einen Benachrichtigungs-Trigger auf das 61,8-%-Fibonacci-Level.`;
+        } else {
+            verdictTitle = `ABWARTEN / NEUTRAL · RÜCKSETZER ODER AUSBRUCH ABWARTEN`;
+            verdictSubtitle = `Übereinstimmend mit dem Entscheidungs-Cockpit: Markt konsolidiert (Score ${totalScore}/100, CRV 1:${crvStr}).`;
+            verdictBadgeClass = 'verdict-badge-wait';
+            justification = `<strong>${item.name} (${item.ticker})</strong> befindet sich in einer neutralen Seitwärtsphase (RSI ${rsiNum.toFixed(1).replace('.', ',')}). Es liegt weder eine gefährliche Überhitzung noch ein abgeschlossener Ausbruch vor.`;
+            dcaAdvice = `Limit-Taktik: Platzieren Sie für ${amountFormatted} eine gestaffelte Limit-Order nahe der nächsten Unterstützung (${formatMoney(unitPriceNative * 0.982, 2, symbol)}) mit festem Stop-Loss bei ${formatMoney(slPriceNative, 2, symbol)}.`;
         }
 
-        // Render Result Box
         dom.checkerResultBox.innerHTML = `
             <div class="checker-verdict-banner ${verdictBadgeClass}">
                 <div>
                     <div class="checker-verdict-title">${verdictTitle}</div>
-                    <div style="font-size: 0.8rem; margin-top: 3px; opacity: 0.9;">${verdictSubtitle}</div>
+                    <div style="font-size: 0.8rem; margin-top: 3px;">${verdictSubtitle}</div>
                 </div>
                 <span class="checker-verdict-pill">${totalScore} / 100 SCORE</span>
             </div>
 
             <div class="checker-reasoning-card">
                 <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px; font-size: 0.88rem;">
-                    Begründung & Marktlage für ${item.name} (${item.ticker}):
+                    Einheitliche Risiko- &amp; Positionsanalyse für ${item.name} (${item.ticker}):
                 </div>
                 <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6;">
                     ${justification}
                 </p>
                 <div class="checker-dca-tip">
-                    Taktik: ${dcaAdvice}
+                    <strong>Umsetzung:</strong> ${dcaAdvice}
                 </div>
                 ${(() => {
                     if (!window.DayTraderSkill) return '';
-                    const dt = window.DayTraderSkill.getPlanAndSim(symbol, item.price);
+                    const dt = window.DayTraderSkill.getPlanAndSim(symbol, unitPriceNative);
                     const imp = window.DayTraderSkill.getStockCryptoImpact();
                     if (stockInfo) {
-                        return `<div class="checker-dt-impact"><strong>Day-Trader Skill (${stockInfo.setup}):</strong> Time Machine Ziel-Quote <strong>${dt.sim.targetPct.toFixed(1)}%</strong> · Risk-Gate <strong>${dt.risk.status}</strong> · Auswirkung auf Krypto: <strong>${stockInfo.cryptoCorr.join(', ')}</strong> (β ${stockInfo.corrBeta})</div>`;
+                        return `<div class="checker-dt-impact"><strong>Aktien Day-Trader (${stockInfo.setup}):</strong> 10.000x Time-Machine Ziel-Quote <strong>${dt.sim.targetPct.toFixed(1).replace('.', ',')} %</strong> · Risk-Gate <strong>${dt.risk.status}</strong> · Krypto-Kopplung: <strong>${stockInfo.cryptoCorr.join(', ')}</strong> (β ${String(stockInfo.corrBeta).replace('.', ',')})</div>`;
                     }
-                    return `<div class="checker-dt-impact"><strong>Aktien → Krypto-Signal (${imp.regime}):</strong> ${imp.advice} (Multiplikator: <strong>${imp.cryptoMultiplier.toFixed(2)}x</strong> · Risk-Gate: <strong>${dt.risk.status}</strong>)</div>`;
+                    return `<div class="checker-dt-impact"><strong>Aktien → Krypto-Regime (${imp.regime}):</strong> ${imp.advice} (Faktor: <strong>${imp.cryptoMultiplier.toFixed(2).replace('.', ',')}x</strong> · Risk-Gate: <strong>${dt.risk.status}</strong>)</div>`;
                 })()}
             </div>
 
             <div class="checker-metrics-grid">
                 <div class="checker-metric-box">
-                    <div class="checker-metric-label">Erworbene Menge bei ${amountFormatted}</div>
-                    <div class="checker-metric-val" style="color: var(--text-primary);">${coinAmountStr} ${item.ticker}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Basis: ${formatMoney(item.price)}</div>
+                    <div class="checker-metric-label">Positionsgröße (${amountFormatted})</div>
+                    <div class="checker-metric-val">${coinAmountStr} ${item.ticker}</div>
+                    <div class="checker-metric-sub">Kurs: ${formatMoney(unitPriceNative, 2, symbol)}</div>
                 </div>
                 <div class="checker-metric-box">
-                    <div class="checker-metric-label">Max. Risiko bei Stop-Loss</div>
-                    <div class="checker-metric-val text-red">-${riskFormatted} (-${slDistPct.toFixed(1)}%)</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">SL-Marke: ${formatMoney(slPriceUSD)}</div>
+                    <div class="checker-metric-label">Risiko am Stop-Loss</div>
+                    <div class="checker-metric-val text-red">-${riskFormatted} (-${slDistPct.toFixed(1).replace('.', ',')} %)</div>
+                    <div class="checker-metric-sub">Stop-Marke: ${formatMoney(slPriceNative, 2, symbol)}</div>
                 </div>
                 <div class="checker-metric-box">
-                    <div class="checker-metric-label">Erstes Kursziel (Fib TP)</div>
-                    <div class="checker-metric-val text-green">+${profitFormatted} (+${tpDistPct.toFixed(1)}%)</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">TP-Marke: ${formatMoney(tpPriceUSD)}</div>
+                    <div class="checker-metric-label">Kursziel 1 (Take-Profit)</div>
+                    <div class="checker-metric-val text-green">+${profitFormatted} (+${tpDistPct.toFixed(1).replace('.', ',')} %)</div>
+                    <div class="checker-metric-sub">Ziel-Marke: ${formatMoney(tpPriceNative, 2, symbol)}</div>
                 </div>
                 <div class="checker-metric-box">
-                    <div class="checker-metric-label">Chance-Risiko-Verhältnis (CRV)</div>
-                    <div class="checker-metric-val" style="color: ${parseFloat(crv) >= 2.0 ? 'var(--accent-green)' : 'var(--accent-amber)'};">1 : ${crv}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">${parseFloat(crv) >= 2.0 ? 'Ausgezeichnet' : 'Moderat'}</div>
+                    <div class="checker-metric-label">Chance-Risiko-Verhältnis</div>
+                    <div class="checker-metric-val ${crvNum >= 1.8 ? 'text-green' : ''}">1 : ${crvStr}</div>
+                    <div class="checker-metric-sub">${crvNum >= 1.8 ? 'Vorteilhaftes Setup' : 'Moderates Verhältnis'}</div>
                 </div>
             </div>
 
             <div class="checker-actions-row">
                 <button class="btn-checker-transfer" onclick="window.CopilotEngine.applyInvestmentToCalculator('${symbol}', ${rawAmount})">
-                    ✦ Dieses Setup (${amountFormatted} in ${item.ticker}) im interaktiven Chart laden →
+                    Setup (${amountFormatted} in ${item.ticker}) im Cockpit &amp; Chart aktivieren →
                 </button>
-                ${symbol === 'INJUSDT' ? `
-                    <button class="btn-checker-stake" onclick="window.HydroApp ? window.HydroApp.openStakingForInj() : null">
-                        💧 ${amountFormatted} direkt im Hydro Protocol staken (16.42% APR) →
-                    </button>
-                ` : ''}
             </div>
         `;
     }

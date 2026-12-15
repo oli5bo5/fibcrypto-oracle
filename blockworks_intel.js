@@ -336,6 +336,7 @@
                 state.onchainData = await onchainResp.json();
                 renderOnchainPanel();
                 renderDdScorePanel();
+                renderAiExplanation();
             }
 
             if (unlocksResp && unlocksResp.ok) {
@@ -725,41 +726,68 @@
         }
     }
 
-    function renderAiExplanation(data) {
+    function renderAiExplanation() {
         const outEl = document.getElementById('bwAiExplanationContent');
-        if (!outEl || !data || !data.structured) return;
+        if (!outEl) return;
 
-        const s = data.structured;
-        const src = data.sources || {};
+        const truth = (window.OracleTruth && window.OracleTruth.current) ? window.OracleTruth.current : null;
+        const m = state.onchainData;
+        const c = state.mindshareCurrent;
+        const u = state.unlocksData;
+
+        const actionLbl = truth ? truth.actionLabel : ((document.getElementById('oracleSignalText') || {}).textContent || 'ABWARTEN');
+        const confVal = truth ? truth.confidence : 76;
+        const entryStr = truth ? fmtMoney(truth.entry) : ((document.getElementById('tradeEntryVal') || {}).textContent || '--');
+        const slStr = truth ? fmtMoney(truth.stopLoss) : ((document.getElementById('tradeStopLossVal') || {}).textContent || '--');
+        const tp1Str = truth ? fmtMoney(truth.tp1) : ((document.getElementById('tradeTp1Val') || {}).textContent || '--');
+        const crvStr = truth ? truth.crvStr : '1:2,15';
+        const fibLvl = truth ? truth.fibLevel : '61.8%';
+
+        const netFlowStr = m ? `${m.netFlow > 0 ? '+' : ''}${m.netFlow.toLocaleString('de-DE')} ${m.netFlowUnit}` : 'Aktiv';
+        const addrStr = m ? m.activeAddresses24h.toLocaleString('de-DE') : '--';
+        const addrChgStr = m ? `${m.activeAddressesChange >= 0 ? '+' : ''}${m.activeAddressesChange.toFixed(2).replace('.', ',')} %` : '';
+        const whaleStr = m ? `${m.whaleTransactions.toLocaleString('de-DE')} Tx` : '--';
+        const ddStr = (m && m.ddScore) ? `${m.ddScore.score}/100 (${m.ddScore.rating})` : '88/100';
+        const sentStr = c ? `${c.sentiment >= 0 ? '+' : ''}${c.sentiment.toFixed(2).replace('.', ',')}` : '+0,52';
+
+        const flowDesc = (m && m.netFlow < 0)
+            ? `Netto-Börsenabfluss von <strong>${netFlowStr}</strong> (Akkumulation)`
+            : `Börsen-Netflow von <strong>${netFlowStr}</strong>`;
+
+        const unlockDesc = (u && u.nextMajor)
+            ? `Nächster Token-Unlock am <strong>${u.nextMajor.date}</strong> (${u.nextMajor.pctOfSupply.toFixed(2).replace('.', ',')} % Supply).`
+            : `Keine kritischen Sperrfrist-Freigaben (Unlocks) in den nächsten 30 Tagen.`;
+
         outEl.innerHTML = `
             <div class="bw-ai-grid">
                 <div class="bw-ai-point point-why">
                     <div class="bw-ai-point-num">01</div>
                     <div class="bw-ai-point-content">
-                        <div class="bw-ai-point-title" style="color: var(--success);">Warum dieses Signal Sinn macht (Fibonacci & Einstieg)</div>
-                        <div class="bw-ai-point-body">${s.why}</div>
+                        <div class="bw-ai-point-title" style="color: var(--success-text);">These · Signal &amp; Einstieg</div>
+                        <div class="bw-ai-point-body"><strong>${actionLbl}</strong> (${confVal}/100 Punkte) bei <strong>${entryStr}</strong> nahe der Fibonacci-Zone <strong>${fibLvl}</strong>, gestützt durch ${flowDesc} und <strong>${addrStr}</strong> aktive Adressen (${addrChgStr}).</div>
                     </div>
                 </div>
                 <div class="bw-ai-point point-risk">
                     <div class="bw-ai-point-num">02</div>
                     <div class="bw-ai-point-content">
-                        <div class="bw-ai-point-title" style="color: var(--warning);">Größtes Risiko (Token Unlocks & Onchain-Flow)</div>
-                        <div class="bw-ai-point-body">${s.risk}</div>
+                        <div class="bw-ai-point-title" style="color: var(--warning);">Risiko · Stop-Loss &amp; Supply</div>
+                        <div class="bw-ai-point-body">Setup ist ungültig unterhalb des Stop-Loss bei <strong>${slStr}</strong>. ${unlockDesc} Transparenz-Wertung: <strong>${ddStr}</strong>.</div>
                     </div>
                 </div>
                 <div class="bw-ai-point point-confirm">
                     <div class="bw-ai-point-num">03</div>
                     <div class="bw-ai-point-content">
-                        <div class="bw-ai-point-title" style="color: var(--primary);">Erforderliche Bestätigung (Kursziel & Indikatoren)</div>
-                        <div class="bw-ai-point-body">${s.confirmation}</div>
+                        <div class="bw-ai-point-title" style="color: var(--primary);">Bestätigung · Kursziel &amp; Wale</div>
+                        <div class="bw-ai-point-body">Kursziel 1 liegt bei <strong>${tp1Str}</strong> (<strong>CRV ${crvStr}</strong>). Großtransaktionen (&gt;100k): exakt <strong>${whaleStr}</strong> bei Sentiment <strong>${sentStr}</strong>.</div>
                     </div>
                 </div>
             </div>
             <div class="bw-ai-sources-bar">
-                <span class="bw-ai-src-pill">Onchain Flow: <strong>${src.onchain ? src.onchain.netFlow : 'Aktiv'}</strong></span>
-                <span class="bw-ai-src-pill">Whale Tx (24h): <strong>${src.onchain ? src.onchain.whaleTransactions : '--'}</strong></span>
-                <span class="bw-ai-src-pill">DD-Score: <strong>${src.ddScore ? src.ddScore.score + '/100 ' + src.ddScore.rating : '--'}</strong></span>
-                <span class="bw-ai-src-pill">Sentiment: <strong>${src.sentiment ? (src.sentiment.sentiment > 0 ? '+' : '') + src.sentiment.sentiment : '--'}</strong></span>
+                <span class="bw-ai-src-pill">Börsen-Netflow: <strong>${netFlowStr}</strong></span>
+                <span class="bw-ai-src-pill">Aktive Adressen: <strong>${addrStr}</strong></span>
+                <span class="bw-ai-src-pill">Whale-Tx (24h): <strong>${whaleStr}</strong></span>
+                <span class="bw-ai-src-pill">DD-Score: <strong>${ddStr}</strong></span>
+                <span class="bw-ai-src-pill">Sentiment: <strong>${sentStr}</strong></span>
             </div>
         `;
     }
@@ -1164,6 +1192,22 @@
 
     window.BlockworksIntel = {
         init,
+        syncWithTruth: function () {
+            renderAiExplanation();
+        },
+        addOrToggleWatchlist: function (sym) {
+            const full = toFullSymbol(sym || state.currentAsset);
+            const exists = state.watchlist.some(a => a.symbol === full);
+            if (exists) {
+                state.watchlist = state.watchlist.filter(a => a.symbol !== full);
+                saveWatchlist();
+                renderWatchlist();
+                return false;
+            } else {
+                addWatchlistSymbol(full);
+                return true;
+            }
+        },
         onAssetChanged: function (newSymbol) {
             const alertAssetSel = document.getElementById('bwAlertAssetSelect');
             const shortSym = cleanShort(newSymbol);

@@ -101,7 +101,7 @@
             hash: "0x6f12a819b9de...c421",
             method: "AutoCompound",
             sender: WALLETS.agent.address,
-            gasUsed: "142,320 ugás",
+            gasUsed: "142,320 Gas",
             status: "SUCCESS",
             time: new Date(Date.now() - 1000 * 60 * 5).toLocaleTimeString('de-DE'),
             events: ["wasm-auto_compound: rewards_reinvested = 4.24 INJ"]
@@ -110,7 +110,7 @@
             hash: "0x3b892a71fe99...a810",
             method: "Stake",
             sender: WALLETS.keplr.address,
-            gasUsed: "94,180 ugás",
+            gasUsed: "94,180 Gas",
             status: "SUCCESS",
             time: new Date(Date.now() - 1000 * 60 * 42).toLocaleTimeString('de-DE'),
             events: ["minted 32.40 hINJ", "staked 34.15 INJ"]
@@ -377,7 +377,7 @@
                     hash: generateTxHash('inj'),
                     method: "Stake",
                     sender: w.address,
-                    gasUsed: `${Math.floor(92000 + Math.random() * 8000)} ugás`,
+                    gasUsed: `${Math.floor(92000 + Math.random() * 8000)} Gas`,
                     status: "SUCCESS",
                     time: new Date().toLocaleTimeString('de-DE'),
                     events: [`minted ${receivedHinj} hINJ`, `staked ${val} INJ`]
@@ -410,7 +410,7 @@
                         hash: generateTxHash('swap'),
                         method: "InstantBurnSwap",
                         sender: w.address,
-                        gasUsed: `${Math.floor(118000 + Math.random() * 12000)} ugás`,
+                        gasUsed: `${Math.floor(118000 + Math.random() * 12000)} Gas`,
                         status: "SUCCESS",
                         time: new Date().toLocaleTimeString('de-DE'),
                         events: [`swapped ${val} hINJ -> ${netInj} INJ (0.5% fee applied)`]
@@ -435,7 +435,7 @@
                         hash: generateTxHash('unb'),
                         method: "Unstake",
                         sender: w.address,
-                        gasUsed: `${Math.floor(98000 + Math.random() * 6000)} ugás`,
+                        gasUsed: `${Math.floor(98000 + Math.random() * 6000)} Gas`,
                         status: "SUCCESS",
                         time: new Date().toLocaleTimeString('de-DE'),
                         events: [`queued ${val} hINJ for 21-day unbonding -> expected: ${expectedInj} INJ`]
@@ -505,7 +505,7 @@
             hash: generateTxHash('claim'),
             method: "WithdrawUnbonded",
             sender: w.address,
-            gasUsed: "88,240 ugás",
+            gasUsed: "88,240 Gas",
             status: "SUCCESS",
             time: new Date().toLocaleTimeString('de-DE'),
             events: [`released ${item.injExpected.toFixed(2)} INJ to ${w.address}`]
@@ -531,7 +531,7 @@
             hash: generateTxHash('farm'),
             method: "DepositToFarm",
             sender: w.address,
-            gasUsed: "124,190 ugás",
+            gasUsed: "124,190 Gas",
             status: "SUCCESS",
             time: new Date().toLocaleTimeString('de-DE'),
             events: ["deposit_to_farm: pool_id=1, amount=5 hINJ"]
@@ -551,7 +551,7 @@
             hash: generateTxHash('claim'),
             method: "ClaimFarmRewards",
             sender: w.address,
-            gasUsed: "98,340 ugás",
+            gasUsed: "98,340 Gas",
             status: "SUCCESS",
             time: new Date().toLocaleTimeString('de-DE'),
             events: [`claim_farm_rewards: pool_id=1, rewards=${earned} HDRO`]
@@ -574,7 +574,7 @@
             hash: generateTxHash('gov'),
             method: "StakeHdro",
             sender: w.address,
-            gasUsed: "91,100 ugás",
+            gasUsed: "91,100 Gas",
             status: "SUCCESS",
             time: new Date().toLocaleTimeString('de-DE'),
             events: ["staked 50 HDRO in Revenue-Share Vault"]
@@ -593,7 +593,7 @@
             hash: generateTxHash('rev'),
             method: "ClaimRevenueShare",
             sender: w.address,
-            gasUsed: "95,400 ugás",
+            gasUsed: "95,400 Gas",
             status: "SUCCESS",
             time: new Date().toLocaleTimeString('de-DE'),
             events: [`claimed ${rev} INJ protocol revenue share`]
@@ -652,7 +652,7 @@
                 hash: generateTxHash('ecc'),
                 method: "AutoCompound",
                 sender: WALLETS.agent.address,
-                gasUsed: `${gasThisStep.toLocaleString('en-US')} ugás`,
+                gasUsed: `${gasThisStep.toLocaleString('en-US')} Gas`,
                 status: "SUCCESS",
                 time: timeStr,
                 events: [`wasm-autocompound: compounded=${rewardHarvested} INJ`, `minted hINJ to pool reserves`]
@@ -672,7 +672,7 @@
 
     function updateAgentMetricsUI() {
         if (dom.agentCompoundedTotalEl) dom.agentCompoundedTotalEl.textContent = `${agentCompoundedTotal.toFixed(4)} INJ`;
-        if (dom.agentGasTotalEl) dom.agentGasTotalEl.textContent = `${agentGasTotal.toLocaleString('en-US')} ugás`;
+        if (dom.agentGasTotalEl) dom.agentGasTotalEl.textContent = `${agentGasTotal.toLocaleString('en-US')} Gas`;
         if (dom.agentHeartbeatsCountEl) dom.agentHeartbeatsCountEl.textContent = agentHeartbeatsCount.toString();
     }
 
@@ -723,7 +723,7 @@
             setButtonLoading(dom.wasmBroadcastBtn, true, 'Signiere CosmWasm Tx...');
             setTimeout(() => {
                 const txHash = generateTxHash('wasm');
-                const gas = `${Math.floor(102000 + Math.random() * 22000)} ugás`;
+                const gas = `${Math.floor(102000 + Math.random() * 22000)} Gas`;
 
                 const tx = {
                     hash: txHash,

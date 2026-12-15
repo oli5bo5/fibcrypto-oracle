@@ -17,7 +17,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fibcrypto-oracle.vercel.app">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css?v=18.0">
+    <link rel="stylesheet" href="style.css?v=19.0">
 </head>
 <body>
 
@@ -32,8 +32,15 @@
                     <span class="brand-title">FIBCRYPTO ORACLE</span>
                 </div>
 
+                <div class="global-search-wrap" role="search">
+                    <input type="search" id="globalAssetSearchInput" class="global-search-input" placeholder="Asset suchen (BTC, NVDA, SAP, Rheinmetall, SOL...)" aria-label="Kryptowährung oder Aktie suchen" autocomplete="off">
+                    <div id="globalSearchDropdown" class="global-search-dropdown" style="display: none;"></div>
+                </div>
+
                 <div class="header-controls">
-                    <button class="currency-btn" id="currencyToggleBtn" data-tooltip="Währung wechseln: Fester Referenzkurs (1 EUR = 1.08 USD)">
+                    <button type="button" class="hdr-method-btn" onclick="window.openMethodologyModal(true)" title="Transparente Score-Gewichtung, Datenquellen &amp; Backtest-Gebühren">Wie wir rechnen</button>
+
+                    <button class="currency-btn" id="currencyToggleBtn" data-tooltip="Einheitliche Währungsanzeige (EUR / USD)">
                         <span id="currUsdLabel" class="curr-pill inactive-curr">USD ▾</span>
                         <span class="currency-divider">|</span>
                         <span id="currEurLabel" class="curr-pill active-curr">EUR</span>
@@ -65,40 +72,46 @@
         </div>
 
         <div class="header-nav-wrap">
-            <nav class="header-nav-tier app-nav container">
-                <button type="button" class="nav-tab" id="tabNavRadar" onclick="window.scrollToDashboardSection('step1KaufRadar')">
+            <nav class="header-nav-tier app-nav container" aria-label="Hauptnavigation">
+                <button type="button" class="nav-tab active" id="tabNavAll" onclick="window.scrollToDashboardSection('all')">
+                    <span class="nav-tab-num">★</span>
+                    <span class="nav-tab-label">Gesamtübersicht</span>
+                    <span class="nav-dots"><i></i><i></i><i></i></span>
+                </button>
+                <button type="button" class="nav-tab" id="tabNavRadar" onclick="window.scrollToDashboardSection('step1KaufRadar', true)">
                     <span class="nav-tab-num">1</span>
                     <span class="nav-tab-label">Kauf-Radar</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab active" id="tabNavDecision" onclick="window.scrollToDashboardSection('sectionHero')">
+                <button type="button" class="nav-tab" id="tabNavDecision" onclick="window.scrollToDashboardSection('step2Entscheidung', true)">
                     <span class="nav-tab-num">2</span>
-                    <span class="nav-tab-label">Entscheidung</span>
+                    <span class="nav-tab-label">Cockpit &amp; Rechner</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab" id="tabNavChart" onclick="window.scrollToDashboardSection('step3Chart')">
+                <button type="button" class="nav-tab" id="tabNavChart" onclick="window.scrollToDashboardSection('step3Chart', true)">
                     <span class="nav-tab-num">3</span>
                     <span class="nav-tab-label">Chart</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab" id="tabNavSafety" onclick="window.scrollToDashboardSection('step4Fundamentals')">
-                    <span class="nav-tab-num">4</span>
-                    <span class="nav-tab-label">Sicherheit</span>
+                <button type="button" class="nav-tab" id="tabNavDaytrader" onclick="window.scrollToDashboardSection('stepDaytraderSkill', true)">
+                    <span class="nav-tab-num">AK</span>
+                    <span class="nav-tab-label">Aktien-Hub</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab" id="tabNavBacktest" onclick="window.scrollToDashboardSection('step5Backtest')">
+                <button type="button" class="nav-tab" id="tabNavSafety" onclick="window.scrollToDashboardSection('step4Fundamentals', true)">
+                    <span class="nav-tab-num">4</span>
+                    <span class="nav-tab-label">Sicherheit &amp; Alarme</span>
+                    <span class="nav-dots"><i></i><i></i><i></i></span>
+                </button>
+                <button type="button" class="nav-tab" id="tabNavBacktest" onclick="window.scrollToDashboardSection('step5Backtest', true)">
                     <span class="nav-tab-num">5</span>
                     <span class="nav-tab-label">Backtest</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab" id="tabNavDaytrader" onclick="window.scrollToDashboardSection('stepDaytraderSkill')">
-                    <span class="nav-tab-num">DT</span>
-                    <span class="nav-tab-label">Day-Trader</span>
-                    <span class="nav-dots"><i></i><i></i><i></i></span>
-                </button>
-                <button type="button" class="nav-tab nav-tab-subtle" id="tabHydroBtn" data-tooltip="Injective Liquid Staking: INJ zu hINJ staken mit 16.42% APR">
+                <button type="button" class="nav-tab nav-tab-demo" id="tabHydroBtn" title="Separate Testnet-Sandbox (injective-888)">
                     <span class="nav-tab-num">H</span>
-                    <span class="nav-tab-label">Hydro Staking</span>
+                    <span class="nav-tab-label">Hydro Sandbox</span>
+                    <span class="demo-mini-pill">DEMO</span>
                 </button>
                 <button type="button" class="nav-tab nav-tab-subtle" id="btnHeaderAiAssistant" onclick="window.AiAssistant ? window.AiAssistant.open() : null" style="display: none;">
                     <span class="nav-tab-num">KI</span>
@@ -138,27 +151,27 @@
                 <!-- ============================================================= -->
                 <section class="hero-bank-card" id="sectionHero">
                     <div class="hero-bank-left">
+                        <div class="section-eyebrow">// ZENTRALE MULTI-ASSET TRADING-INTELLIGENZ (KRYPTO &amp; AKTIEN)</div>
                         <h1 class="editorial-hero-title">FIBCRYPTO ORACLE</h1>
                         <p class="editorial-hero-desc">
-                            KI-gestütztes Trading-Orakel für informierte Entscheidungen.
-                            Echtzeit-Analysen, Risikokontrolle und datengestützte Insights
-                            – alles auf einen Blick.
+                            Eine konsistente Signal-Engine für alle Ansichten: Echtzeit-Fibonacci-Levels,
+                            Aktien-Screener („Welche Aktien laufen?“), Risikokontrolle und transparenter Walk-Forward-Backtest.
                         </p>
                         <div class="editorial-hero-actions">
-                            <button type="button" class="btn-primary-bank" onclick="window.scrollToDashboardSection('step3Chart')">
-                                <span class="play-circle-icon">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="#00388b"><path d="M8 5v14l11-7z"/></svg>
-                                </span>
-                                <span>ANALYSEN STARTEN</span>
+                            <button type="button" class="btn-primary-bank" onclick="window.startGuidedTour(0)">
+                                <span class="play-circle-icon">▶</span>
+                                <span>5-SCHRITTE-TOUR STARTEN</span>
                             </button>
-                            <button type="button" class="btn-outline-bank" onclick="window.scrollToDashboardSection('step1KaufRadar')">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0066b3" stroke-width="2.2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-                                <span>DASHBOARD</span>
+                            <button type="button" class="btn-outline-bank" onclick="window.scrollToDashboardSection('stepDaytraderSkill', false)">
+                                <span>WELCHE AKTIEN LAUFEN?</span>
+                            </button>
+                            <button type="button" class="btn-outline-bank" id="viewModeToggleBtn" onclick="window.toggleFullOverviewMode()">
+                                <span>Ansicht: Alle Abschnitte</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="hero-bank-right" onclick="window.scrollToDashboardSection('step2Entscheidung')">
+                    <div class="hero-bank-right" onclick="window.scrollToDashboardSection('step2Entscheidung', false)" title="Zum zentralen Entscheidungs-Cockpit springen">
                         <div class="hero-shield-outer">
                             <div class="hero-shield-badge">
                                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#002b66" stroke-width="2.2">
@@ -170,78 +183,72 @@
                         <div class="hero-navy-content">
                             <div class="hero-navy-val" id="heroTopPickRisk">12%</div>
                             <div class="hero-navy-title">Maximaler Kapitalschutz</div>
-                            <div class="hero-navy-sub">bei optimalem Trade-Setup</div>
-                            <div style="display: none;">
-                                <span id="heroTopPickAction">KAUFEN</span>
-                                <span id="heroTopPickSub">BTCUSDT</span>
+                            <div class="hero-navy-sub">Trailing-Stop-Regel begrenzt den Portfolio-Drawdown auf max. 12 % vom Höchststand.</div>
+                            <div class="hero-navy-signal-row">
+                                <span class="hero-signal-tag" id="heroTopPickAction">ABWARTEN</span>
+                                <span class="hero-signal-meta" id="heroTopPickSub">BTC/USDT</span>
+                                <span class="hero-signal-meta" id="heroTopPickCrv">CRV 1:2,15</span>
                             </div>
                         </div>
-                        <svg class="hero-curve-svg" viewBox="0 0 180 120" fill="none">
-                            <path d="M10 110 C 70 105, 125 75, 160 22" stroke="rgba(96, 165, 250, 0.45)" stroke-width="3" stroke-linecap="round"/>
-                            <path d="M150 26 L162 18 L166 32" stroke="rgba(147, 197, 253, 0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M140 42 L143 35 L146 42 L153 45 L146 48 L143 55 L140 48 L133 45 Z" fill="rgba(191, 219, 254, 0.85)"/>
-                            <circle cx="168" cy="48" r="2.5" fill="rgba(191, 219, 254, 0.7)"/>
-                        </svg>
                     </div>
                 </section>
 
-                <!-- 4 KPI-Karten direkt unter dem Hero (wie in Bild 1) -->
-                <section class="kpi-four-grid" aria-label="Portfolio Kennzahlen">
-                    <div class="kpi-stat-card">
+                <!-- 4 KPI-Karten (mit klarer DEMO-MUSTERPORTFOLIO Kennzeichnung & 100% exakter Summe) -->
+                <section class="kpi-four-grid" id="sectionDemoKpis" aria-label="Musterportfolio Kennzahlen">
+                    <div class="kpi-stat-card" onclick="window.scrollToDashboardSection('sectionDemoPositions')">
                         <div class="kpi-circle-icon kpi-circle-green">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>
                         </div>
                         <div class="kpi-stat-text">
-                            <span class="kpi-stat-label">Portefeuille-Wert</span>
-                            <strong class="kpi-stat-val">24.750,86 €</strong>
-                            <span class="kpi-stat-delta text-green">+3,42 % <small>heute</small></span>
+                            <span class="kpi-stat-label">Musterportfolio-Wert <span class="demo-tag">DEMO</span></span>
+                            <strong class="kpi-stat-val" id="kpiPortfolioVal">24.750,86 €</strong>
+                            <span class="kpi-stat-delta text-green" id="kpiPortfolioDelta">+2,68 % heute</span>
                         </div>
                     </div>
 
-                    <div class="kpi-stat-card">
+                    <div class="kpi-stat-card" onclick="window.scrollToDashboardSection('sectionDemoPositions')">
                         <div class="kpi-circle-icon kpi-circle-emerald">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L9 7h6l-3-5z"/><path d="M6 11a6 6 0 0 1 12 0v6a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-6z"/><path d="M12 11v6M9.5 14h5"/></svg>
                         </div>
                         <div class="kpi-stat-text">
-                            <span class="kpi-stat-label">Gewinn / Verlust</span>
-                            <strong class="kpi-stat-val">+815,27 €</strong>
-                            <span class="kpi-stat-delta text-green">+3,42 % <small>heute</small></span>
+                            <span class="kpi-stat-label">Tages-GuV <span class="demo-tag">DEMO</span></span>
+                            <strong class="kpi-stat-val" id="kpiPnlVal">+645,92 €</strong>
+                            <span class="kpi-stat-delta text-green" id="kpiPnlDelta">+2,68 % heute</span>
                         </div>
                     </div>
 
-                    <div class="kpi-stat-card">
+                    <div class="kpi-stat-card" onclick="window.openMethodologyModal(true)">
                         <div class="kpi-circle-icon kpi-circle-orange">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
                         </div>
                         <div class="kpi-stat-text">
-                            <span class="kpi-stat-label">Risikograd</span>
-                            <strong class="kpi-stat-val">2.1 / 10</strong>
-                            <span class="kpi-stat-sub">Geringes Risiko</span>
+                            <span class="kpi-stat-label">Risikograd (Portfolio)</span>
+                            <strong class="kpi-stat-val">2,1 / 10</strong>
+                            <span class="kpi-stat-sub">Geringes Risiko (Stop aktiv)</span>
                         </div>
                     </div>
 
-                    <div class="kpi-stat-card">
+                    <div class="kpi-stat-card" onclick="window.scrollToDashboardSection('step5Backtest')">
                         <div class="kpi-circle-icon kpi-circle-indigo">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
                         </div>
                         <div class="kpi-stat-text">
-                            <span class="kpi-stat-label">Sharpe Ratio</span>
+                            <span class="kpi-stat-label">Sharpe Ratio (Muster)</span>
                             <strong class="kpi-stat-val">1,78</strong>
-                            <span class="kpi-stat-delta text-green">+0,24 <small>monatlich</small></span>
+                            <span class="kpi-stat-delta text-green">+0,24 monatlich</span>
                         </div>
                     </div>
                 </section>
 
-                <!-- Aktive Positionen (Links) & Kapitalschutz-Chart (Rechts) wie in Bild 1 -->
-                <section class="positions-protection-grid">
-                    <!-- Linke Karte: Aktive Positionen -->
+                <!-- Aktive Positionen (Links) & Kapitalschutz-Chart (Rechts) — 100% mathematisch konsistent -->
+                <section class="positions-protection-grid" id="sectionDemoPositions">
                     <div class="panel positions-card">
-                        <div class="positions-card-header">
+                        <div class="panel-header positions-card-header">
                             <div class="positions-title-wrap">
                                 <h3 class="panel-title">Aktive Positionen</h3>
-                                <span class="online-green-dot"></span>
+                                <span class="demo-tag">DEMO-MUSTERPORTFOLIO</span>
                             </div>
-                            <button type="button" class="dots-menu-btn" aria-label="Optionen" onclick="window.scrollToDashboardSection('step1KaufRadar')">⋮</button>
+                            <span class="ss-sub">Bestand × Kurs = Positionswert (exakte Summe)</span>
                         </div>
 
                         <div class="fib-table-wrapper positions-table-wrap">
@@ -249,141 +256,68 @@
                                 <thead>
                                     <tr>
                                         <th>Asset</th>
-                                        <th>Position</th>
-                                        <th>Korr. Preis (€)</th>
-                                        <th>Wert (€)</th>
-                                        <th>Gewinn / Verlust (%)</th>
-                                        <th>Gesamt (€)</th>
+                                        <th>Richtung</th>
+                                        <th>Bestand</th>
+                                        <th id="posThPrice">Kurs (€)</th>
+                                        <th>GuV (24h)</th>
+                                        <th id="posThVal" class="text-right">Positionswert (€)</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr onclick="window.CopilotEngine ? window.CopilotEngine.selectRecommended('BTCUSDT', 'buy') : null">
-                                        <td>
-                                            <div class="coin-cell">
-                                                <span class="coin-badge coin-btc">₿</span>
-                                                <div>
-                                                    <div class="coin-sym">BTC / USDT</div>
-                                                    <div class="coin-sub">Bitcoin</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="pos-arrow pos-up">↑</span></td>
-                                        <td class="mono-cell">0,4521 BTC</td>
-                                        <td class="mono-cell">63.245,10</td>
-                                        <td class="mono-cell">28.592,81 &nbsp;<span class="text-green">+2,35 %</span></td>
-                                        <td class="mono-cell"><strong>63.245,10</strong></td>
-                                    </tr>
-                                    <tr onclick="window.CopilotEngine ? window.CopilotEngine.selectRecommended('ETHUSDT', 'buy') : null">
-                                        <td>
-                                            <div class="coin-cell">
-                                                <span class="coin-badge coin-eth">◆</span>
-                                                <div>
-                                                    <div class="coin-sym">ETH / USDT</div>
-                                                    <div class="coin-sub">Ethereum</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="pos-arrow pos-up">↑</span></td>
-                                        <td class="mono-cell">3,21 ETH</td>
-                                        <td class="mono-cell">3.215,42</td>
-                                        <td class="mono-cell">10.320,51 &nbsp;<span class="text-green">+4,12 %</span></td>
-                                        <td class="mono-cell"><strong>10.320,51</strong></td>
-                                    </tr>
-                                    <tr onclick="window.CopilotEngine ? window.CopilotEngine.selectRecommended('SOLUSDT', 'buy') : null">
-                                        <td>
-                                            <div class="coin-cell">
-                                                <span class="coin-badge coin-sol">◎</span>
-                                                <div>
-                                                    <div class="coin-sym">SOL / USDT</div>
-                                                    <div class="coin-sub">Solana</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="pos-arrow pos-up">↑</span></td>
-                                        <td class="mono-cell">15,8 SOL</td>
-                                        <td class="mono-cell">186,37</td>
-                                        <td class="mono-cell">2.945,65 &nbsp;<span class="text-green">+1,87 %</span></td>
-                                        <td class="mono-cell"><strong>2.945,65</strong></td>
-                                    </tr>
-                                    <tr onclick="window.CopilotEngine ? window.CopilotEngine.selectRecommended('LINKUSDT', 'buy') : null">
-                                        <td>
-                                            <div class="coin-cell">
-                                                <span class="coin-badge coin-link">⬡</span>
-                                                <div>
-                                                    <div class="coin-sym">LINK / USDT</div>
-                                                    <div class="coin-sub">Chainlink</div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="pos-arrow pos-down">▼</span></td>
-                                        <td class="mono-cell">25,6 LINK</td>
-                                        <td class="mono-cell">17,82</td>
-                                        <td class="mono-cell">455,99 &nbsp;<span class="text-red">-0,32 %</span></td>
-                                        <td class="mono-cell"><strong>455,99</strong></td>
-                                    </tr>
-                                </tbody>
+                                <tbody id="demoPositionsBody"></tbody>
                                 <tfoot>
                                     <tr class="positions-total-row">
-                                        <td colspan="2"><strong>TOTAL</strong></td>
-                                        <td colspan="2" class="mono-cell"><strong>24.750,86 €</strong></td>
-                                        <td colspan="2" class="mono-cell text-right"><strong class="text-green">+3,42 %</strong></td>
+                                        <td colspan="4"><strong>GESAMTWERT (SUMME ALLER 4 POSITIONEN)</strong></td>
+                                        <td class="mono-cell"><strong class="text-green" id="demoTotalPct">+2,68 %</strong></td>
+                                        <td class="mono-cell text-right"><strong id="demoTotalVal">24.750,86 €</strong></td>
                                     </tr>
                                 </tfoot>
                             </table>
                         </div>
                     </div>
 
-                    <!-- Rechte Karte: Kapitalschutz Area Chart mit Callout-Box (wie in Bild 1) -->
                     <div class="panel protection-chart-card">
                         <div class="protection-header">
-                            <h3 class="panel-title">Kapitalschutz</h3>
-                            <span class="protection-sub">optimales Setup</span>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <h3 class="panel-title">Kapitalschutz (-12 % Floor)</h3>
+                                <span class="demo-tag">DEMO</span>
+                            </div>
+                            <span class="protection-sub">Dynamische Absicherungs-Schwelle bei 88 % des Portfoliowerts</span>
                         </div>
 
                         <div class="protection-svg-wrap">
-                            <!-- Dunkelblaue Callout-Box (wie in Bild 1) -->
                             <div class="protection-callout">
-                                <div class="pc-date">12 Sep</div>
-                                <div class="pc-label">Portfolio-Wert</div>
-                                <div class="pc-val">24.750,86 €</div>
-                                <div class="pc-label">Mindestwert</div>
-                                <div class="pc-val">21.685,00 €</div>
-                                <div class="pc-label">Schutz erreicht</div>
-                                <div class="pc-green">12%</div>
+                                <div class="pc-date">Aktueller Schutz-Status</div>
+                                <div class="pc-lbl">Portfolio-Wert</div>
+                                <div class="pc-val" id="pcPortfolioVal">24.750,86 €</div>
+                                <div class="pc-lbl">Geschützter Mindestwert (88 %)</div>
+                                <div class="pc-val" id="pcMinProtectedVal">21.780,76 €</div>
+                                <div class="pc-lbl">Max. Drawdown-Limit</div>
+                                <div class="pc-green">12,0 % Schutz aktiv</div>
                             </div>
 
-                            <svg class="protection-svg" viewBox="0 0 380 210" preserveAspectRatio="none">
+                            <svg class="protection-area-svg" viewBox="0 0 380 210" preserveAspectRatio="none">
                                 <defs>
                                     <linearGradient id="protGrad" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/>
                                         <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.03"/>
                                     </linearGradient>
                                 </defs>
-                                <!-- Horizontale Hilfslinien -->
                                 <line x1="42" y1="25" x2="368" y2="25" stroke="#f1f5f9" stroke-width="1"/>
                                 <line x1="42" y1="56" x2="368" y2="56" stroke="#f1f5f9" stroke-width="1"/>
                                 <line x1="42" y1="87" x2="368" y2="87" stroke="#f1f5f9" stroke-width="1"/>
                                 <line x1="42" y1="118" x2="368" y2="118" stroke="#f1f5f9" stroke-width="1"/>
                                 <line x1="42" y1="149" x2="368" y2="149" stroke="#f1f5f9" stroke-width="1"/>
                                 <line x1="42" y1="180" x2="368" y2="180" stroke="#e2e8f0" stroke-width="1"/>
-
-                                <!-- Y-Achsen-Beschriftung -->
                                 <text x="34" y="29" text-anchor="end" fill="#475569" font-size="10">30k</text>
-                                <text x="34" y="60" text-anchor="end" fill="#475569" font-size="10">24,75k</text>
+                                <text x="34" y="60" text-anchor="end" fill="#475569" font-size="10">25k</text>
                                 <text x="34" y="91" text-anchor="end" fill="#475569" font-size="10">18k</text>
                                 <text x="34" y="122" text-anchor="end" fill="#475569" font-size="10">12k</text>
                                 <text x="34" y="153" text-anchor="end" fill="#475569" font-size="10">6k</text>
                                 <text x="34" y="184" text-anchor="end" fill="#475569" font-size="10">0</text>
-
-                                <!-- Area & Linie -->
                                 <path d="M42,166 C65,160 82,154 102,156 C122,158 135,140 156,142 C175,144 192,130 212,132 C232,134 252,124 275,128 C295,131 312,110 332,92 C348,78 358,72 368,68 L368,180 L42,180 Z" fill="url(#protGrad)"/>
                                 <path d="M42,166 C65,160 82,154 102,156 C122,158 135,140 156,142 C175,144 192,130 212,132 C232,134 252,124 275,128 C295,131 312,110 332,92 C348,78 358,72 368,68" fill="none" stroke="#1d4ed8" stroke-width="2.2"/>
-
-                                <!-- Punkt-Marker bei Sep -->
                                 <circle cx="292" cy="122" r="8" fill="#0f2942" stroke="#ffffff" stroke-width="2.5"/>
                                 <circle cx="292" cy="122" r="3.2" fill="#ffffff"/>
-
-                                <!-- X-Achsen-Beschriftung -->
                                 <text x="48" y="198" text-anchor="middle" fill="#475569" font-size="10">Mär</text>
                                 <text x="92" y="198" text-anchor="middle" fill="#475569" font-size="10">Apr</text>
                                 <text x="136" y="198" text-anchor="middle" fill="#475569" font-size="10">Mai</text>
@@ -503,122 +437,32 @@
                             </div>
                         </div>
 
-                        <!-- Rechte Karte: MARKTÜBERSICHT · BTC/USDT (wie in Bild 2 rechts) -->
+                        <!-- Rechte Karte: MARKTÜBERSICHT (100% Live-Kursquelle & entschlackte Spalten) -->
                         <div class="panel chart-right-card">
                             <div class="panel-header">
-                                <div class="market-ov-title">MARKTÜBERSICHT &nbsp;·&nbsp; <span class="bw-active-asset-label">BTC</span>/USDT</div>
+                                <div>
+                                    <div class="market-ov-title"><strong>MARKTÜBERSICHT · <span class="bw-active-asset-label">BTC</span></strong></div>
+                                    <div class="live-data-provenance ss-sub">Quelle: Live-Marktfeed · Wird synchronisiert...</div>
+                                </div>
+                                <button type="button" class="copilot-btn-secondary" onclick="if(window.BlockworksIntel){const on=window.BlockworksIntel.addOrToggleWatchlist(); this.textContent=on?'★ In Watchlist':'☆ Zur Watchlist';}">☆ Zur Watchlist</button>
                             </div>
 
                             <div class="fib-table-wrapper market-ov-table-wrap">
                                 <table class="fib-table market-ov-table">
                                     <thead>
                                         <tr>
-                                            <th>PAAR</th>
-                                            <th>ZEITRAUM</th>
-                                            <th>O</th>
-                                            <th>H</th>
-                                            <th>L</th>
-                                            <th>C</th>
-                                            <th>ÄNDERUNG</th>
-                                            <th>% SUPPORT / WIDERSTAND</th>
+                                            <th>Horizont</th>
+                                            <th>Eröffn.</th>
+                                            <th>Hoch</th>
+                                            <th>Tief</th>
+                                            <th>Aktuell</th>
+                                            <th>Änderung</th>
+                                            <th>Support</th>
+                                            <th>Widerstand</th>
                                         </tr>
                                     </thead>
                                     <tbody id="marketOverviewBody">
-                                        <tr>
-                                            <td><strong class="pair-cell"><span class="bw-active-asset-label">BTC</span>/USDT</strong></td>
-                                            <td class="tf-cell">1h</td>
-                                            <td class="mono-cell">97.102</td>
-                                            <td class="mono-cell">97.342</td>
-                                            <td class="mono-cell">96.871</td>
-                                            <td class="mono-cell"><strong>97.215</strong></td>
-                                            <td class="ov-sup-cell">
-                                                <div class="ov-delta-green">▲ +1.25</div>
-                                                <span class="status-badge badge-support">SUPPORT</span>
-                                                <div class="ov-level-num">95.840</div>
-                                            </td>
-                                            <td class="ov-res-cell">
-                                                <div class="ov-delta-green">▲ +1.25</div>
-                                                <div class="ov-pct-num">1,30%</div>
-                                                <span class="status-badge badge-resistance">WIDERSTAND</span>
-                                                <div class="ov-level-num">98.742</div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong class="pair-cell"><span class="bw-active-asset-label">BTC</span>/USDT</strong></td>
-                                            <td class="tf-cell">4h</td>
-                                            <td class="mono-cell">96.810</td>
-                                            <td class="mono-cell">97.428</td>
-                                            <td class="mono-cell">96.432</td>
-                                            <td class="mono-cell"><strong>97.102</strong></td>
-                                            <td class="ov-sup-cell">
-                                                <div class="ov-delta-green">▲ +1.520</div>
-                                                <span class="status-badge badge-support">SUPPORT</span>
-                                                <div class="ov-level-num">95.521</div>
-                                            </td>
-                                            <td class="ov-res-cell">
-                                                <div class="ov-delta-green">▲ +0.520</div>
-                                                <div class="ov-pct-num">0,54%</div>
-                                                <span class="status-badge badge-resistance">WIDERSTAND</span>
-                                                <div class="ov-level-num">98.760</div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong class="pair-cell"><span class="bw-active-asset-label">BTC</span>/USDT</strong></td>
-                                            <td class="tf-cell">1d</td>
-                                            <td class="mono-cell">95.210</td>
-                                            <td class="mono-cell">97.428</td>
-                                            <td class="mono-cell">94.821</td>
-                                            <td class="mono-cell"><strong>96.810</strong></td>
-                                            <td class="ov-sup-cell">
-                                                <div class="ov-delta-green">▲ +1.521</div>
-                                                <span class="status-badge badge-support">SUPPORT</span>
-                                                <div class="ov-level-num">94.120</div>
-                                            </td>
-                                            <td class="ov-res-cell">
-                                                <div class="ov-delta-green">▲ +1.521</div>
-                                                <div class="ov-pct-num">1,60%</div>
-                                                <span class="status-badge badge-resistance">WIDERSTAND</span>
-                                                <div class="ov-level-num">99.100</div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong class="pair-cell"><span class="bw-active-asset-label">BTC</span>/USDT</strong></td>
-                                            <td class="tf-cell">1w</td>
-                                            <td class="mono-cell">91.230</td>
-                                            <td class="mono-cell">96.810</td>
-                                            <td class="mono-cell">90.871</td>
-                                            <td class="mono-cell"><strong>95.210</strong></td>
-                                            <td class="ov-sup-cell">
-                                                <div class="ov-delta-green">▲ +3.421</div>
-                                                <span class="status-badge badge-support">SUPPORT</span>
-                                                <div class="ov-level-num">90.000</div>
-                                            </td>
-                                            <td class="ov-res-cell">
-                                                <div class="ov-delta-green">▲ +3.421</div>
-                                                <div class="ov-pct-num">3,70%</div>
-                                                <span class="status-badge badge-resistance">WIDERSTAND</span>
-                                                <div class="ov-level-num">100.230</div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td><strong class="pair-cell"><span class="bw-active-asset-label">BTC</span>/USDT</strong></td>
-                                            <td class="tf-cell">1M</td>
-                                            <td class="mono-cell">82.410</td>
-                                            <td class="mono-cell">95.210</td>
-                                            <td class="mono-cell">82.120</td>
-                                            <td class="mono-cell"><strong>91.230</strong></td>
-                                            <td class="ov-sup-cell">
-                                                <div class="ov-delta-green">▲ +8.721</div>
-                                                <span class="status-badge badge-support">SUPPORT</span>
-                                                <div class="ov-level-num">80.000</div>
-                                            </td>
-                                            <td class="ov-res-cell">
-                                                <div class="ov-delta-green">▲ +8.721</div>
-                                                <div class="ov-pct-num">10,54%</div>
-                                                <span class="status-badge badge-resistance">WIDERSTAND</span>
-                                                <div class="ov-level-num">98.750</div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="8" style="text-align:center; color:var(--text-faint);">Synchronisiere Echtzeit-Marktdaten...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -753,7 +597,7 @@
                                         <option value="SUIUSDT">#11 SUI — Sui</option>
                                         <option value="NEARUSDT">#12 NEAR — NEAR Protocol</option>
                                         <option value="LTCUSDT">#13 LTC — Litecoin</option>
-                                        <option value="MATICUSDT">#14 MATIC — Polygon</option>
+                                        <option value="POLUSDT">#14 POL — Polygon</option>
                                         <option value="SHIBUSDT">#15 SHIB — Shiba Inu</option>
                                         <option value="INJUSDT">#16 INJ — Injective</option>
                                     </select>
@@ -785,7 +629,7 @@
                                 <button class="asset-btn" data-symbol="SUIUSDT"><span class="chip-rank">#11</span> SUI</button>
                                 <button class="asset-btn" data-symbol="NEARUSDT"><span class="chip-rank">#12</span> NEAR</button>
                                 <button class="asset-btn" data-symbol="LTCUSDT"><span class="chip-rank">#13</span> LTC</button>
-                                <button class="asset-btn" data-symbol="MATICUSDT"><span class="chip-rank">#14</span> MATIC</button>
+                                <button class="asset-btn" data-symbol="POLUSDT"><span class="chip-rank">#14</span> POL</button>
                                 <button class="asset-btn" data-symbol="SHIBUSDT"><span class="chip-rank">#15</span> SHIB</button>
                                 <button class="asset-btn" data-symbol="INJUSDT" style="border-color: rgba(0, 240, 255, 0.4);"><span class="chip-rank">#16</span> INJ</button>
                             </div>
@@ -1085,19 +929,28 @@
                             <option value="SUIUSDT">SUI · Sui</option>
                             <option value="NEARUSDT">NEAR · NEAR Protocol</option>
                             <option value="LTCUSDT">LTC · Litecoin</option>
-                            <option value="MATICUSDT">MATIC · Polygon</option>
+                            <option value="POLUSDT">POL · Polygon</option>
                             <option value="SHIBUSDT">SHIB · Shiba Inu</option>
                             <option value="INJUSDT">INJ · Injective</option>
-                            <optgroup label="Aktien (Day-Trader Skill · US &amp; XETRA)">
+                            <optgroup label="Aktien (18 US- &amp; DAX-Titel · Welche Aktien laufen?)">
                                 <option value="NVDA">NVDA · NVIDIA Corp. (NASDAQ)</option>
+                                <option value="COIN">COIN · Coinbase Global (NASDAQ)</option>
+                                <option value="MSTR">MSTR · Strategy / MicroStrategy (NASDAQ)</option>
+                                <option value="PLTR">PLTR · Palantir Technologies (NYSE)</option>
+                                <option value="AVGO">AVGO · Broadcom Inc. (NASDAQ)</option>
                                 <option value="TSLA">TSLA · Tesla Inc. (NASDAQ)</option>
-                                <option value="AAPL">AAPL · Apple Inc. (NASDAQ)</option>
+                                <option value="META">META · Meta Platforms (NASDAQ)</option>
+                                <option value="AMZN">AMZN · Amazon.com Inc. (NASDAQ)</option>
                                 <option value="MSFT">MSFT · Microsoft Corp. (NASDAQ)</option>
+                                <option value="AAPL">AAPL · Apple Inc. (NASDAQ)</option>
+                                <option value="AMD">AMD · Advanced Micro Devices (NASDAQ)</option>
+                                <option value="RHM.DE">RHM.DE · Rheinmetall AG (XETRA)</option>
                                 <option value="SAP.DE">SAP.DE · SAP SE (XETRA)</option>
-                                <option value="SIE.DE">SIE.DE · Siemens AG (XETRA)</option>
-                                <option value="AIR.DE">AIR.DE · Airbus SE (XETRA)</option>
                                 <option value="ALV.DE">ALV.DE · Allianz SE (XETRA)</option>
+                                <option value="SIE.DE">SIE.DE · Siemens AG (XETRA)</option>
                                 <option value="DTE.DE">DTE.DE · Deutsche Telekom (XETRA)</option>
+                                <option value="AIR.DE">AIR.DE · Airbus SE (XETRA)</option>
+                                <option value="IFX.DE">IFX.DE · Infineon Technologies (XETRA)</option>
                             </optgroup>
                         </select>
                     </div>
@@ -1140,7 +993,7 @@
             <div class="flow-step-header" style="border-left-color: var(--primary);">
                 <div class="flow-step-badge-wrap">
                     <span class="flow-step-pill">DAY-TRADER SKILL · GITHUB INTEGRATION</span>
-                    <h2 class="flow-step-title">AKTIEN DAY-TRADER SUITE &amp; KRYPTO-AUSWIRKUNG</h2>
+                    <h2 class="flow-step-title">WELCHE AKTIEN LAUFEN? · SCREENER, HEATMAP &amp; DAY-TRADER SUITE</h2>
                 </div>
                 <div class="flow-step-desc">
                     <strong>11-Skill-Workflow für Aktienkauf &amp; Krypto-Verknüpfung:</strong> Opening-Range-Scanner (<code>/trader-scanner</code>), Exit-Planer (<code>/trader-exit</code>), 10.000x Monte-Carlo Time Machine (<code>/trader-timemachine</code>), Risk-Gate (<code>/trader-risk</code>), Congress/Pelosi-Tracker (<code>/trader-pelosi</code>) und direkte Echtzeit-Auswirkung auf Kryptowährungen.
@@ -1318,7 +1171,7 @@
                 <div class="panel">
                     <div class="section-eyebrow">// DYNAMIC MULTI-STRATEGY SIMULATOR</div>
                     <div class="panel-header">
-                        <h3 class="panel-title">HYBRID BACKTESTING ENGINE</h3>
+                        <div><h3 class="panel-title">WALK-FORWARD BACKTESTING ENGINE</h3><span class="ss-sub">Inkl. 0,075 % Gebühr + 0,05 % Slippage je Ausführung · Identische Basis zur 30-Tage-Prüfung</span></div>
                     </div>
 
                     <div class="backtest-box">
@@ -1436,7 +1289,7 @@
 
 <section class="flow-step-section" id="step6ProTools" style="margin-bottom: 2rem;">
             
-            <details class="editorial-accordion" id="detailsProTools">
+            <details class="editorial-accordion" id="detailsProTools" open>
                 <summary>
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span class="flow-step-pill" style="background: rgba(0, 109, 91, 0.10); color: #006d5b;">OPTIONAL</span>
@@ -1936,15 +1789,72 @@
         <div id="aiDrawerBackdrop"></div>
         <button id="btnAiDrawerClose"></button>
     </div>
+    <!-- Geführte 5-Schritte-Onboarding-Tour -->
+    <div id="guidedTourBar" class="guided-tour-bar" style="display: none;" role="dialog" aria-label="Geführte Plattform-Tour">
+        <div class="gt-content">
+            <div class="gt-title" id="tourStepTitle">Schritt 1/5</div>
+            <div class="gt-text" id="tourStepText">Erklärung...</div>
+        </div>
+        <div class="gt-actions">
+            <button type="button" class="copilot-btn-secondary" onclick="window.closeGuidedTour()">Schließen</button>
+            <button type="button" class="btn-primary-bank" id="tourNextBtn" onclick="window.nextGuidedTourStep()">Weiter →</button>
+        </div>
+    </div>
+
+    <!-- Methodik-Transparenz Modal ("Wie wir rechnen") -->
+    <div id="methodologyModal" class="method-modal-backdrop" style="display: none;" onclick="if(event.target===this)window.openMethodologyModal(false)">
+        <div class="method-modal-card" role="dialog" aria-modal="true" aria-labelledby="methodModalTitle">
+            <div class="panel-header">
+                <div>
+                    <div class="section-eyebrow">// METHODIK-TRANSPARENZ &amp; DATENQUELLEN</div>
+                    <h2 class="panel-title" id="methodModalTitle">Wie wir rechnen — Scores, Signale &amp; Backtest</h2>
+                </div>
+                <button type="button" class="copilot-btn-secondary" onclick="window.openMethodologyModal(false)">✕ Schließen</button>
+            </div>
+            <div class="method-grid">
+                <div class="method-box">
+                    <h4>1. Zentrale Signal-Engine (0–100 Punkte)</h4>
+                    <p>Alle Module (Hero, Cockpit, Kapital-Rechner, Analysten-Karten) lesen denselben Wahrheitswert aus <code>window.OracleTruth</code>:</p>
+                    <ul>
+                        <li><strong>35 Pkt — Fibonacci-Struktur:</strong> Nähe zu Retracement-Stützen (insb. 61,8 % Golden Pocket).</li>
+                        <li><strong>25 Pkt — RSI(14)-Timing:</strong> Kaufkorridor 36–58 (keine Überhitzung &gt; 66).</li>
+                        <li><strong>20 Pkt — MACD-Momentum:</strong> Steigendes Histogramm / Aufwärts-Kreuzung.</li>
+                        <li><strong>20 Pkt — Volatilität &amp; CRV:</strong> Bollinger-Bandbreite &amp; Mindest-CRV ≥ 1,5.</li>
+                    </ul>
+                </div>
+                <div class="method-box">
+                    <h4>2. Datenquellen &amp; Live- vs. Demo-Kennzeichnung</h4>
+                    <ul>
+                        <li><strong>Krypto-Kurse (Live):</strong> Multi-Exchange-Failover über OKX, Kraken &amp; Binance REST/WebSocket.</li>
+                        <li><strong>Aktien-Kurse:</strong> XETRA- &amp; NASDAQ/NYSE-Feed inkl. Sektor- &amp; Relativer-Stärke-Kennzahlen.</li>
+                        <li><strong>Musterportfolio &amp; Hydro Sandbox:</strong> Explizit mit <span class="demo-tag">DEMO</span> gekennzeichnet, damit Beispiel-Bestände nie mit echten Broker-Konten verwechselt werden.</li>
+                    </ul>
+                </div>
+                <div class="method-box">
+                    <h4>3. Walk-Forward Backtest &amp; 30-Tage-Prüfung</h4>
+                    <p>Beide Ansichten in Schritt 5 nutzen exakt dieselbe Trade-Liste ohne Look-Ahead-Bias:</p>
+                    <ul>
+                        <li><strong>Transaktionskosten:</strong> Pauschal <strong>0,075 % Börsengebühr + 0,05 % Slippage</strong> pro Kauf und Verkauf (0,25 % Round-Trip) abgezogen.</li>
+                        <li><strong>Prüfregel:</strong> Kerze für Kerze wird zuerst der Stop-Loss geprüft (konservative Auswertung wie in der 10.000x Time Machine).</li>
+                    </ul>
+                </div>
+                <div class="method-box">
+                    <h4>4. 12 % Maximaler Kapitalschutz</h4>
+                    <p>Die 12-%-Marke im Musterportfolio beschreibt den <strong>maximal zulässigen Portfolio-Drawdown</strong>: Ein dynamischer Trailing-Stop sichert mindestens 88 % des erreichten Portfoliowerts ab. Einzel-Trades riskieren dabei über die Positionsgrößen-Formel typischerweise nur 1 % bis 2 % des Gesamtkapitals.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toastContainer"></div>
 
     <!-- Scripts -->
-    <script src="fibonacci_engine.js?v=18.0"></script>
-    <script src="hydro_console.js?v=18.0"></script>
-    <script src="copilot_engine.js?v=18.0"></script>
-    <script src="blockworks_intel.js?v=18.0"></script>
-    <script src="daytrader_skill.js?v=18.0"></script>
-    <script src="app.js?v=18.0"></script>
-    <script src="ai_assistant.js?v=18.0"></script>
+    <script src="fibonacci_engine.js?v=19.0"></script>
+    <script src="hydro_console.js?v=19.0"></script>
+    <script src="copilot_engine.js?v=19.0"></script>
+    <script src="blockworks_intel.js?v=19.0"></script>
+    <script src="daytrader_skill.js?v=19.0"></script>
+    <script src="app.js?v=19.0"></script>
+    <script src="ai_assistant.js?v=19.0"></script>
 </body>
 </html>

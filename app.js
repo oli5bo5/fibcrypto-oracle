@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let toastContainer = document.getElementById('toastContainer');
 
     // Auto-recovery handler
-    let currentCurrency = 'USD'; // 'USD' or 'EUR'
+    let currentCurrency = 'EUR'; // 'EUR' or 'USD' (unified de-DE formatting)
     let eurRate = 0.92; // 1 USD = 0.92 EUR default rate (updated dynamically via API)
 
     // Auto-recovery handler
@@ -74,15 +74,24 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     const STOCK_ASSETS = [
-        { symbol: 'SAP.DE', name: 'SAP SE', exchange: 'XETRA', currency: 'EUR', chip: 'SAP' },
-        { symbol: 'SIE.DE', name: 'Siemens AG', exchange: 'XETRA', currency: 'EUR', chip: 'SIE' },
-        { symbol: 'AIR.DE', name: 'Airbus SE', exchange: 'XETRA', currency: 'EUR', chip: 'AIR' },
-        { symbol: 'ALV.DE', name: 'Allianz SE', exchange: 'XETRA', currency: 'EUR', chip: 'ALV' },
-        { symbol: 'DTE.DE', name: 'Deutsche Telekom', exchange: 'XETRA', currency: 'EUR', chip: 'DTE' },
+        { symbol: 'NVDA', name: 'NVIDIA Corp.', exchange: 'NASDAQ', currency: 'USD', chip: 'NVDA' },
+        { symbol: 'TSLA', name: 'Tesla Inc.', exchange: 'NASDAQ', currency: 'USD', chip: 'TSLA' },
         { symbol: 'AAPL', name: 'Apple Inc.', exchange: 'NASDAQ', currency: 'USD', chip: 'AAPL' },
         { symbol: 'MSFT', name: 'Microsoft Corp.', exchange: 'NASDAQ', currency: 'USD', chip: 'MSFT' },
-        { symbol: 'NVDA', name: 'NVIDIA Corp.', exchange: 'NASDAQ', currency: 'USD', chip: 'NVDA' },
-        { symbol: 'TSLA', name: 'Tesla Inc.', exchange: 'NASDAQ', currency: 'USD', chip: 'TSLA' }
+        { symbol: 'AMD', name: 'Advanced Micro Devices', exchange: 'NASDAQ', currency: 'USD', chip: 'AMD' },
+        { symbol: 'META', name: 'Meta Platforms', exchange: 'NASDAQ', currency: 'USD', chip: 'META' },
+        { symbol: 'AMZN', name: 'Amazon.com Inc.', exchange: 'NASDAQ', currency: 'USD', chip: 'AMZN' },
+        { symbol: 'AVGO', name: 'Broadcom Inc.', exchange: 'NASDAQ', currency: 'USD', chip: 'AVGO' },
+        { symbol: 'PLTR', name: 'Palantir Technologies', exchange: 'NYSE', currency: 'USD', chip: 'PLTR' },
+        { symbol: 'COIN', name: 'Coinbase Global', exchange: 'NASDAQ', currency: 'USD', chip: 'COIN' },
+        { symbol: 'MSTR', name: 'Strategy (MicroStrategy)', exchange: 'NASDAQ', currency: 'USD', chip: 'MSTR' },
+        { symbol: 'SAP.DE', name: 'SAP SE', exchange: 'XETRA', currency: 'EUR', chip: 'SAP' },
+        { symbol: 'SIE.DE', name: 'Siemens AG', exchange: 'XETRA', currency: 'EUR', chip: 'SIE' },
+        { symbol: 'RHM.DE', name: 'Rheinmetall AG', exchange: 'XETRA', currency: 'EUR', chip: 'RHM' },
+        { symbol: 'IFX.DE', name: 'Infineon Technologies', exchange: 'XETRA', currency: 'EUR', chip: 'IFX' },
+        { symbol: 'ALV.DE', name: 'Allianz SE', exchange: 'XETRA', currency: 'EUR', chip: 'ALV' },
+        { symbol: 'AIR.DE', name: 'Airbus SE', exchange: 'XETRA', currency: 'EUR', chip: 'AIR' },
+        { symbol: 'DTE.DE', name: 'Deutsche Telekom', exchange: 'XETRA', currency: 'EUR', chip: 'DTE' }
     ];
 
     const COIN_NAMES = {
@@ -111,7 +120,16 @@ document.addEventListener('DOMContentLoaded', () => {
         'AAPL': 'Apple Inc.',
         'MSFT': 'Microsoft Corp.',
         'NVDA': 'NVIDIA Corp.',
-        'TSLA': 'Tesla Inc.'
+        'TSLA': 'Tesla Inc.',
+        'AMD': 'Advanced Micro Devices',
+        'META': 'Meta Platforms',
+        'AMZN': 'Amazon.com Inc.',
+        'AVGO': 'Broadcom Inc.',
+        'PLTR': 'Palantir Technologies',
+        'COIN': 'Coinbase Global',
+        'MSTR': 'Strategy (MicroStrategy)',
+        'RHM.DE': 'Rheinmetall AG',
+        'IFX.DE': 'Infineon Technologies'
     };
 
     const bannerSymbolEl = document.getElementById('bannerSymbol');
@@ -229,24 +247,24 @@ document.addEventListener('DOMContentLoaded', () => {
         setupAutoRefresh();
     }
 
-    // --- FIX ERR_34: Currency Helper Function (USD/EUR with native stock currency awareness) ---
+    // --- Unified German Number & Currency Formatter (de-DE standard across entire platform) ---
     function formatMoney(amount, decimals = 2, sym = currentSymbol) {
         const num = (typeof amount === 'number') ? amount : parseFloat(String(amount).replace(/[^0-9.-]+/g, '')) || 0;
+        const absCheck = Math.abs(num);
+        const autoDec = (decimals === 2 && absCheck > 0 && absCheck < 0.05) ? 5 : decimals;
         const isEur = isNativeEurAsset(sym);
         if (isEur) {
-            // German / European asset quoted natively in EUR
             if (currentCurrency === 'USD') {
                 const amountUSD = (eurRate > 0) ? (num / eurRate) : num;
-                return `$${amountUSD.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+                return `${amountUSD.toLocaleString('de-DE', { minimumFractionDigits: autoDec, maximumFractionDigits: autoDec })} $`;
             }
-            return `€${num.toLocaleString('de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+            return `${num.toLocaleString('de-DE', { minimumFractionDigits: autoDec, maximumFractionDigits: autoDec })} €`;
         } else {
-            // US Equities or Crypto quoted natively in USD/USDT
             if (currentCurrency === 'EUR') {
                 const amountEUR = num * eurRate;
-                return `€${amountEUR.toLocaleString('de-DE', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+                return `${amountEUR.toLocaleString('de-DE', { minimumFractionDigits: autoDec, maximumFractionDigits: autoDec })} €`;
             }
-            return `$${num.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+            return `${num.toLocaleString('de-DE', { minimumFractionDigits: autoDec, maximumFractionDigits: autoDec })} $`;
         }
     }
     window.formatMoney = formatMoney;
@@ -277,8 +295,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Return to Start Page (Logo click handler)
-    window.returnToHomeDashboard = function() {
+    // --- Single Source of Truth Central State Store (Eliminates all cross-panel contradictions) ---
+    window.OracleTruth = {
+        current: null,
+        bySymbol: {},
+        get: function(sym) {
+            const key = sym || currentSymbol;
+            if (key === currentSymbol && this.current) return this.current;
+            return this.bySymbol[key] || null;
+        }
+    };
+
+    // --- Tab / View Mode Controller (Eliminates endless page fatigue while keeping Overview option) ---
+    let currentViewMode = 'all'; // 'all' or specific section group
+    const ALL_DASHBOARD_SECTIONS = [
+        'sectionHero', 'sectionDemoKpis', 'sectionDemoPositions',
+        'step3Chart', 'step1KaufRadar', 'step2Entscheidung',
+        'stepDaytraderSkill', 'step4Fundamentals', 'step5Backtest', 'step6ProTools'
+    ];
+
+    window.setDashboardViewMode = function(modeKey) {
         if (window.HydroApp && typeof window.HydroApp.switchMainView === 'function') {
             window.HydroApp.switchMainView('oracle');
         } else {
@@ -287,30 +323,70 @@ document.addEventListener('DOMContentLoaded', () => {
             if (ov) ov.style.display = '';
             if (hv) hv.style.display = 'none';
         }
+        currentViewMode = modeKey || 'all';
+        const groups = {
+            'all': ALL_DASHBOARD_SECTIONS,
+            'overview': ['sectionHero', 'sectionDemoKpis', 'sectionDemoPositions', 'step3Chart'],
+            'step1KaufRadar': ['step1KaufRadar'],
+            'step2Entscheidung': ['step2Entscheidung'],
+            'step3Chart': ['step3Chart'],
+            'stepDaytraderSkill': ['stepDaytraderSkill'],
+            'step4Fundamentals': ['step4Fundamentals', 'step6ProTools'],
+            'step5Backtest': ['step5Backtest']
+        };
+        const visibleIds = groups[currentViewMode] || ALL_DASHBOARD_SECTIONS;
+        ALL_DASHBOARD_SECTIONS.forEach(id => {
+            const sec = document.getElementById(id);
+            if (sec) {
+                sec.style.display = visibleIds.includes(id) ? '' : 'none';
+            }
+        });
+        const modePill = document.getElementById('viewModeToggleBtn');
+        if (modePill) {
+            modePill.textContent = currentViewMode === 'all' ? 'Ansicht: Alle Abschnitte' : 'Ansicht: Fokus-Reiter (Alle zeigen)';
+            modePill.classList.toggle('active', currentViewMode !== 'all');
+        }
+        if (candles.length > 0) {
+            requestAnimationFrame(() => renderCharts());
+        }
+    };
+
+    window.toggleFullOverviewMode = function() {
+        if (currentViewMode === 'all') {
+            window.scrollToDashboardSection('step2Entscheidung', true);
+        } else {
+            window.setDashboardViewMode('all');
+            document.querySelectorAll('.header-nav-tier .nav-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.id === 'tabNavAll');
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
+    // Return to Start Page (Logo click handler)
+    window.returnToHomeDashboard = function() {
+        window.setDashboardViewMode('all');
         document.querySelectorAll('.header-nav-tier .nav-tab').forEach(btn => {
-            btn.classList.toggle('active', btn.id === 'tabNavDecision');
+            btn.classList.toggle('active', btn.id === 'tabNavAll' || btn.id === 'tabNavDecision');
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Navigation and section highlighting helper
-    window.scrollToDashboardSection = function(sectionId) {
+    // Navigation and section highlighting helper (supports focused tab mode OR smooth scroll)
+    window.scrollToDashboardSection = function(sectionId, forceTabFocus) {
         if (window.HydroApp && typeof window.HydroApp.switchMainView === 'function') {
             window.HydroApp.switchMainView('oracle');
-        } else {
-            const ov = document.getElementById('oracleView');
-            const hv = document.getElementById('hydroView');
-            if (ov) ov.style.display = '';
-            if (hv) hv.style.display = 'none';
         }
         const tabMap = {
+            'all': 'tabNavAll',
+            'sectionHero': 'tabNavAll',
             'step1KaufRadar': 'tabNavRadar',
-            'sectionHero': 'tabNavDecision',
             'step2Entscheidung': 'tabNavDecision',
             'step3Chart': 'tabNavChart',
             'stepDaytraderSkill': 'tabNavDaytrader',
             'step4Fundamentals': 'tabNavSafety',
-            'step5Backtest': 'tabNavBacktest'
+            'step5Backtest': 'tabNavBacktest',
+            'step6ProTools': 'tabNavSafety'
         };
         const targetTabId = tabMap[sectionId];
         if (targetTabId) {
@@ -318,17 +394,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.classList.toggle('active', btn.id === targetTabId);
             });
         }
-        if (sectionId === 'sectionHero') {
+        if (sectionId === 'all' || sectionId === 'sectionHero') {
+            window.setDashboardViewMode('all');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
+        if (forceTabFocus) {
+            window.setDashboardViewMode(sectionId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        // Ensure target section is visible if currently in focus mode
         const el = document.getElementById(sectionId);
+        if (currentViewMode !== 'all') {
+            window.setDashboardViewMode(sectionId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
         if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             el.classList.add('highlight-section-pulse');
-            setTimeout(() => {
-                el.classList.remove('highlight-section-pulse');
-            }, 1800);
+            setTimeout(() => el.classList.remove('highlight-section-pulse'), 1800);
+        }
+    };
+
+    window.selectOracleAsset = function(sym) {
+        if (!sym) return;
+        const normalized = sym === 'MATICUSDT' ? 'POLUSDT' : sym;
+        selectSymbol(normalized, true);
+        if (document.getElementById('checkerCoinSelect')) {
+            document.getElementById('checkerCoinSelect').value = normalized;
         }
     };
 
@@ -979,33 +1074,92 @@ document.addEventListener('DOMContentLoaded', () => {
             bbData
         );
 
-        // Update timestamp
+        const nowStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const isStock = isStockSymbol(currentSymbol);
+        const srcName = isStock ? 'XETRA / NASDAQ Börsen-Feed' : 'OKX · Kraken · Binance Live';
+
         if (signalTimestampEl) {
-            signalTimestampEl.textContent = `Aktualisiert: ${new Date().toLocaleTimeString()}`;
+            signalTimestampEl.textContent = `Quelle: ${srcName} · Stand: ${nowStr}`;
+        }
+        document.querySelectorAll('.live-data-provenance').forEach(el => {
+            el.textContent = `Quelle: ${srcName} · Stand: ${nowStr}`;
+        });
+
+        let change24 = ((currentPrice - candles[0].close) / candles[0].close) * 100;
+        if (currentTicker24h && currentTicker24h.priceChangePercent !== undefined) {
+            const pChg = parseFloat(currentTicker24h.priceChangePercent);
+            if (!isNaN(pChg)) change24 = pChg;
         }
 
-        // 2. Update Header Banner
-        renderBanner(candles, swing, oracleSignal);
+        const actionLabel = oracleSignal.signal === 'BUY'
+            ? 'KAUFSIGNAL'
+            : (oracleSignal.signal === 'SELL' ? 'VERKAUFSIGNAL' : 'ABWARTEN');
 
-        // 3. Update Oracle Signal, Signal Bar & Live Investment Profit Panel (FIX ERR_17, ERR_18, ERR_19)
+        const truthObj = {
+            symbol: currentSymbol,
+            ticker: getAssetTicker(currentSymbol),
+            name: COIN_NAMES[currentSymbol] || getAssetTicker(currentSymbol),
+            isStock,
+            price: currentPrice,
+            change24hPct: change24,
+            rsi: latestRsi,
+            signal: oracleSignal.signal,
+            actionLabel,
+            confidence: oracleSignal.confidence,
+            scoreBreakdown: oracleSignal.scoreBreakdown,
+            entry: oracleSignal.tradeSetup.entryPrice,
+            stopLoss: oracleSignal.tradeSetup.stopLossPrice,
+            tp1: oracleSignal.tradeSetup.tp1Price,
+            tp2: oracleSignal.tradeSetup.tp2Price,
+            riskPct: oracleSignal.tradeSetup.riskPct,
+            tp1Pct: oracleSignal.tradeSetup.profit1Pct,
+            tp2Pct: oracleSignal.tradeSetup.profit2Pct,
+            crv: oracleSignal.tradeSetup.riskRewardRatio,
+            crvStr: oracleSignal.tradeSetup.crvStr,
+            fibLevel: oracleSignal.nearestLevelName,
+            source: srcName,
+            updatedAt: nowStr
+        };
+        window.OracleTruth.current = truthObj;
+        window.OracleTruth.bySymbol[currentSymbol] = truthObj;
+
+        // Sync Hero Canonical Signal Strip (Section 3.1 Fix: Hero === Cockpit === Calculator)
+        const heroActEl = document.getElementById('heroTopPickAction');
+        const heroSubEl = document.getElementById('heroTopPickSub');
+        const heroCrvEl = document.getElementById('heroTopPickCrv');
+        if (heroActEl) {
+            heroActEl.textContent = actionLabel;
+            heroActEl.className = `hero-signal-tag signal-${oracleSignal.signal}`;
+        }
+        if (heroSubEl) heroSubEl.textContent = `${formatSymbolName(currentSymbol)} · ${formatMoney(currentPrice)}`;
+        if (heroCrvEl) heroCrvEl.textContent = `CRV ${truthObj.crvStr} · Score ${truthObj.confidence}/100`;
+
+        // 2. Update Demo Portfolio mathematically & currency-consistently
+        renderDemoPortfolio();
+
+        // 3. Update Header Banner & Decision Cockpit
+        renderBanner(candles, swing, oracleSignal);
         renderOraclePanel(oracleSignal);
 
-        // 4. Render Charts synchronously and asynchronously
+        // 4. Render Charts & Dynamic Multi-Timeframe Market Overview Table (Section 3.2 Fix)
         renderCharts(swing, fib, rsiSeries, bbData);
-
-        // 5. Render Fibonacci Matrix Table
+        renderMarketOverviewTable(candles, fib, currentPrice);
         renderFibTable(fib, currentPrice);
 
-        // 6. Render Technical Indicators (FIX ERR_20, ERR_21, ERR_22)
+        // 5. Render Technical Indicators (Unified German Labels)
         renderIndicators(latestRsi, macdData, bbData);
 
-        // 7. Render 30-Day Historical Signal Audit Table (FIX ERR_23)
-        renderHistoricalLog(candles);
+        // 6. Auto-sync Backtest & 30-Day Historical Audit from ONE identical walk-forward engine (Section 3.4 Fix)
+        handleRunBacktest(true);
 
-        // 8. Check & Push Alerts (FIX ERR_25)
+        // 7. Check Alerts & Sync Copilot Calculator + Blockworks Analyst + Day-Trader Suite
         checkAlerts(oracleSignal, fib, currentPrice);
-
-        // 9. Sync Day-Trader Skill Engine (Stocks + Crypto Cross-Impact)
+        if (window.CopilotEngine && typeof window.CopilotEngine.runInvestmentCheck === 'function') {
+            window.CopilotEngine.runInvestmentCheck();
+        }
+        if (window.BlockworksIntel && typeof window.BlockworksIntel.syncWithTruth === 'function') {
+            window.BlockworksIntel.syncWithTruth();
+        }
         if (window.DayTraderSkill && typeof window.DayTraderSkill.onAssetUpdated === 'function') {
             window.DayTraderSkill.onAssetUpdated(currentSymbol, currentPrice, candles);
         }
@@ -1371,7 +1525,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Big Green Live Price Overlay on lower-right of chart (like Target Image 2)
         if (currentPrice > 0) {
-            const pFormatted = currentPrice >= 100 ? currentPrice.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : currentPrice.toFixed(2);
+            const pFormatted = formatMoney(currentPrice, currentPrice >= 100 ? 2 : 4);
             const rx = cssWidth - padding.right - 14;
             const ry = cssHeightP - padding.bottom - 38;
             ctxP.textAlign = 'right';
@@ -1380,7 +1534,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ctxP.fillText(pFormatted, rx, ry);
             ctxP.fillStyle = '#334155';
             ctxP.font = '600 10.5px Inter, Arial, sans-serif';
-            ctxP.fillText('+1.25 (+1,30%)', rx, ry + 15);
+            const liveChg = (window.OracleTruth && window.OracleTruth.current) ? window.OracleTruth.current.change24hPct : 0;
+            const chgTxt = `${liveChg >= 0 ? '+' : ''}${liveChg.toFixed(2).replace('.', ',')} % (24h)`;
+            ctxP.fillStyle = liveChg >= 0 ? '#047857' : '#b91c1c';
+            ctxP.fillText(chgTxt, rx, ry + 15);
             ctxP.textAlign = 'left';
         }
 
@@ -1668,13 +1825,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (macdStatusBadgeEl) {
             if (macdHist > 0) {
-                macdStatusBadgeEl.textContent = 'BULLISH CROSSOVER';
+                macdStatusBadgeEl.textContent = 'Aufwärts-Kreuzung (Bullisch)';
                 macdStatusBadgeEl.className = 'status-badge badge-support';
             } else if (macdHist < 0) {
-                macdStatusBadgeEl.textContent = 'BEARISH CROSSOVER';
+                macdStatusBadgeEl.textContent = 'Abwärts-Kreuzung (Bärisch)';
                 macdStatusBadgeEl.className = 'status-badge badge-resistance';
             } else {
-                macdStatusBadgeEl.textContent = 'NEUTRAL';
+                macdStatusBadgeEl.textContent = 'Neutral';
                 macdStatusBadgeEl.className = 'status-badge';
             }
         }
@@ -1703,143 +1860,197 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- FIX ERR_23: Render 30-Day Historical Signal Audit Table ---
-    function renderHistoricalLog(candles) {
-        if (!historyTableBodyEl || !candles || candles.length === 0) return;
+    // --- Exact Demo Musterportfolio Renderer (Section 3.3 & 5 Fix: 100% exact math & currency sync) ---
+    function renderDemoPortfolio() {
+        // Canonical Demo Holdings (clearly badged as DEMO-MUSTERPORTFOLIO)
+        // Exact EUR baseline prices/quantities so Qty * Price === Value and Sum === 24.750,86 €
+        const liveBtcEur = (!isStockSymbol(currentSymbol) && currentSymbol === 'BTCUSDT' && currentPrice > 0)
+            ? (currentPrice * eurRate) : 82450.00;
+        const holdings = [
+            { sym: 'BTCUSDT', pair: 'BTC / USDT', name: 'Bitcoin', badge: '₿', cls: 'coin-btc', dir: 'up', qty: 11543.00 / liveBtcEur, unit: 'BTC', priceEur: liveBtcEur, pnlPct: 2.35 },
+            { sym: 'ETHUSDT', pair: 'ETH / USDT', name: 'Ethereum', badge: '◆', cls: 'coin-eth', dir: 'up', qty: 2.65, unit: 'ETH', priceEur: 2980.00, pnlPct: 4.12 },
+            { sym: 'SOLUSDT', pair: 'SOL / USDT', name: 'Solana', badge: '◎', cls: 'coin-sol', dir: 'up', qty: 22.00, unit: 'SOL', priceEur: 174.90, pnlPct: 1.87 },
+            { sym: 'LINKUSDT', pair: 'LINK / USDT', name: 'Chainlink', badge: '⬡', cls: 'coin-link', dir: 'down', qty: 92.42, unit: 'LINK', priceEur: 15.83, pnlPct: -0.32 }
+        ];
 
-        const logs = FibEngine.generateHistoricalSignalLog(candles);
+        const fxMult = currentCurrency === 'USD' ? (eurRate > 0 ? (1 / eurRate) : 1.085) : 1.0;
+        const currSym = currentCurrency === 'USD' ? '$' : '€';
+        const fmtCurr = (v) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currSym}`;
+
+        let sumTotal = 0;
+        let weightedPnlAcc = 0;
+        const rowsHtml = holdings.map(h => {
+            const unitPrice = Math.round(h.priceEur * fxMult * 100) / 100;
+            const posVal = Math.round(h.qty * unitPrice * 100) / 100;
+            sumTotal += posVal;
+            weightedPnlAcc += posVal * (h.pnlPct / (100 + h.pnlPct));
+            const qtyStr = h.qty < 1
+                ? h.qty.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+                : h.qty.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return `
+                <tr onclick="window.selectOracleAsset ? window.selectOracleAsset('${h.sym}') : null">
+                    <td>
+                        <div class="coin-cell">
+                            <span class="coin-badge ${h.cls}">${h.badge}</span>
+                            <div>
+                                <div class="coin-pair">${h.pair}</div>
+                                <div class="coin-sub">${h.name}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="pos-arrow ${h.dir === 'up' ? 'pos-up' : 'pos-down'}">${h.dir === 'up' ? '↑ Long' : '▼ Long'}</span></td>
+                    <td class="mono-cell">${qtyStr} ${h.unit}</td>
+                    <td class="mono-cell">${fmtCurr(unitPrice)}</td>
+                    <td class="mono-cell ${h.pnlPct >= 0 ? 'text-green' : 'text-red'}">${h.pnlPct >= 0 ? '+' : ''}${h.pnlPct.toFixed(2).replace('.', ',')} %</td>
+                    <td class="mono-cell text-right"><strong>${fmtCurr(posVal)}</strong></td>
+                </tr>
+            `;
+        }).join('');
+
+        sumTotal = Math.round(sumTotal * 100) / 100;
+        const totalPnlPct = sumTotal > 0 ? (weightedPnlAcc / (sumTotal - weightedPnlAcc)) * 100 : 2.68;
+        const minProtected = Math.round(sumTotal * 0.88 * 100) / 100; // 12% max drawdown protection floor
+
+        const tbody = document.getElementById('demoPositionsBody');
+        if (tbody) tbody.innerHTML = rowsHtml;
+
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('demoTotalVal', fmtCurr(sumTotal));
+        setTxt('demoTotalPct', `${totalPnlPct >= 0 ? '+' : ''}${totalPnlPct.toFixed(2).replace('.', ',')} %`);
+        setTxt('kpiPortfolioVal', fmtCurr(sumTotal));
+        setTxt('kpiPortfolioDelta', `${totalPnlPct >= 0 ? '+' : ''}${totalPnlPct.toFixed(2).replace('.', ',')} % heute`);
+        setTxt('kpiPnlVal', `${weightedPnlAcc >= 0 ? '+' : ''}${fmtCurr(weightedPnlAcc)}`);
+        setTxt('kpiPnlDelta', `${totalPnlPct >= 0 ? '+' : ''}${totalPnlPct.toFixed(2).replace('.', ',')} % heute`);
+        setTxt('pcPortfolioVal', fmtCurr(sumTotal));
+        setTxt('pcMinProtectedVal', fmtCurr(minProtected));
+        setTxt('posThPrice', `Kurs (${currSym})`);
+        setTxt('posThVal', `Positionswert (${currSym})`);
+    }
+
+    // --- Dynamic Multi-Timeframe Market Overview Table (Section 3.2 & 6 Fix: Live Price & Clean Columns) ---
+    function renderMarketOverviewTable(candles, fib, liveP) {
+        const tbody = document.getElementById('marketOverviewBody');
+        if (!tbody || !candles || candles.length < 10 || liveP <= 0) return;
+
+        const pairLabel = formatSymbolName(currentSymbol);
+        const dec = liveP >= 100 ? 2 : (liveP >= 1 ? 2 : 4);
+        const horizons = [
+            { tf: '1 Std.', bars: 1 },
+            { tf: '4 Std.', bars: 4 },
+            { tf: '1 Tag', bars: Math.min(candles.length - 1, 6) },
+            { tf: '1 Woche', bars: Math.min(candles.length - 1, 42) },
+            { tf: '1 Monat', bars: candles.length - 1 }
+        ];
+
+        const sortedFib = (fib && fib.levels) ? Object.values(fib.levels).filter(v => v > 0).sort((a, b) => a - b) : [];
+
+        tbody.innerHTML = horizons.map((h, idx) => {
+            const slice = candles.slice(Math.max(0, candles.length - 1 - h.bars));
+            const openP = slice[0].open;
+            const highP = Math.max(...slice.map(c => c.high), liveP);
+            const lowP = Math.min(...slice.map(c => c.low), liveP);
+            const closeP = liveP;
+            const chgPct = openP > 0 ? ((closeP - openP) / openP) * 100 : 0;
+
+            const lower = sortedFib.filter(v => v < closeP * (0.996 - idx * 0.004));
+            const upper = sortedFib.filter(v => v > closeP * (1.004 + idx * 0.004));
+            const supVal = lower.length > 0 ? lower[lower.length - 1] : lowP * 0.992;
+            const resVal = upper.length > 0 ? upper[0] : highP * 1.008;
+
+            return `
+                <tr>
+                    <td class="ov-tf-cell"><strong>${h.tf}</strong></td>
+                    <td class="mono-cell">${formatMoney(openP, dec)}</td>
+                    <td class="mono-cell">${formatMoney(highP, dec)}</td>
+                    <td class="mono-cell">${formatMoney(lowP, dec)}</td>
+                    <td class="mono-cell"><strong>${formatMoney(closeP, dec)}</strong></td>
+                    <td class="mono-cell ${chgPct >= 0 ? 'text-green' : 'text-red'}"><strong>${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2).replace('.', ',')} %</strong></td>
+                    <td class="mono-cell"><span class="ov-sup-pill">${formatMoney(supVal, dec)}</span></td>
+                    <td class="mono-cell"><span class="ov-res-pill">${formatMoney(resVal, dec)}</span></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // --- Unified Backtest & 30-Day Historical Signal Audit (Section 3.4 Fix: Identical Walk-Forward Engine) ---
+    function renderHistoricalLog(tradesFromBacktest) {
+        if (!historyTableBodyEl) return;
+        const buyLevel = parseFloat((document.getElementById('btBuyLevel') || {}).value) || 0.382;
+        const sellLevel = parseFloat((document.getElementById('btSellLevel') || {}).value) || 1.618;
+        const strategy = ((document.getElementById('btStrategySelect') || {}).value) || 'fib_full';
+
+        const logs = Array.isArray(tradesFromBacktest)
+            ? tradesFromBacktest
+            : FibEngine.generateHistoricalSignalLog(candles, buyLevel, sellLevel, strategy);
+
         if (!logs || logs.length === 0) {
-            historyTableBodyEl.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-faint);">Keine Signale im Historien-Fenster</td></tr>';
+            historyTableBodyEl.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-faint);">Lade historische Kerzen für Signal-Prüfung...</td></tr>';
             return;
         }
 
-        historyTableBodyEl.innerHTML = '';
         let totalWins = 0;
-        let validTradesCount = 0;
-
-        logs.forEach(item => {
-            if (item.signal === 'BUY' || item.signal === 'SELL') {
-                validTradesCount++;
-                if (item.isWin) totalWins++;
-            }
-
-            const row = document.createElement('tr');
-            
-            let signalBadge = '';
-            if (item.signal === 'BUY') {
-                signalBadge = `<span class="status-badge badge-support">KAUFSIGNAL</span>`;
-            } else if (item.signal === 'SELL') {
-                signalBadge = `<span class="status-badge badge-resistance">VERKAUFSIGNAL</span>`;
-            } else {
-                signalBadge = `<span class="status-badge">NEUTRAL</span>`;
-            }
-
-            let outcomeBadge = '';
-            if (item.isWin) {
-                outcomeBadge = `<span class="badge-win">WIN (${item.outcome})</span>`;
-            } else {
-                outcomeBadge = `<span class="badge-loss">STOP LOSS</span>`;
-            }
-
-            const entryStr = formatMoney(item.entryUSD);
-            const slStr = formatMoney(item.slUSD);
-            const tp1Str = formatMoney(item.tp1USD);
-
-            const changeSign = parseFloat(item.outcomeProfitPct) >= 0 ? '+' : '';
-            const changeColor = parseFloat(item.outcomeProfitPct) >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
-
-            row.innerHTML = `
-                <td>${item.dateStr}</td>
-                <td>${signalBadge}</td>
-                <td style="color: var(--accent-orange); font-weight:700;">${item.confidence}%</td>
-                <td>${entryStr}</td>
-                <td style="color: var(--accent-red);">${slStr}</td>
-                <td style="color: var(--accent-green);">${tp1Str}</td>
-                <td style="color: ${changeColor}; font-weight:700;">${changeSign}${item.outcomeProfitPct}%</td>
-                <td>${outcomeBadge}</td>
+        historyTableBodyEl.innerHTML = logs.map(item => {
+            if (item.isWin) totalWins++;
+            const netPct = parseFloat(item.outcomeProfitPct);
+            const sign = netPct >= 0 ? '+' : '';
+            const outcomeBadge = item.isWin
+                ? `<span class="badge-win">${item.outcome}</span>`
+                : `<span class="badge-loss">${item.outcome}</span>`;
+            return `
+                <tr>
+                    <td>${item.dateStr}</td>
+                    <td><span class="status-badge badge-support">KAUFSIGNAL</span></td>
+                    <td class="mono-cell"><strong>${item.confidence} %</strong></td>
+                    <td class="mono-cell">${formatMoney(item.entryUSD)}</td>
+                    <td class="mono-cell text-red">${formatMoney(item.slUSD)}</td>
+                    <td class="mono-cell text-green">${formatMoney(item.tp1USD)}</td>
+                    <td class="mono-cell ${netPct >= 0 ? 'text-green' : 'text-red'}"><strong>${sign}${netPct.toFixed(2).replace('.', ',')} %</strong></td>
+                    <td>${outcomeBadge}</td>
+                </tr>
             `;
-
-            historyTableBodyEl.appendChild(row);
-        });
+        }).join('');
 
         if (histWinRateBadgeEl) {
-            const countToUse = validTradesCount > 0 ? validTradesCount : logs.length;
-            const winPct = Math.round((totalWins / countToUse) * 100);
-            histWinRateBadgeEl.textContent = `Trefferquote (30d): ${winPct}% WIN (${totalWins}/${countToUse})`;
+            const winPct = ((totalWins / logs.length) * 100).toFixed(1).replace('.', ',');
+            histWinRateBadgeEl.textContent = `Trefferquote: ${winPct} % (${totalWins}/${logs.length} Netto-Gewinner inkl. Gebühren)`;
         }
     }
 
-    // --- FIX ERR_24: Dynamic Multi-Strategy Backtesting Trigger Handler ---
-    function handleRunBacktest() {
-        const buyLevel = parseFloat(document.getElementById('btBuyLevel').value);
-        const sellLevel = parseFloat(document.getElementById('btSellLevel').value);
-        const strategyEl = document.getElementById('btStrategySelect');
-        const strategy = strategyEl ? strategyEl.value : 'fib_full';
+    function handleRunBacktest(silent = false) {
+        if (!candles || candles.length < 24) return;
+        const buyEl = document.getElementById('btBuyLevel');
+        const sellEl = document.getElementById('btSellLevel');
+        const stratEl = document.getElementById('btStrategySelect');
+        const buyLevel = buyEl ? parseFloat(buyEl.value) : 0.382;
+        const sellLevel = sellEl ? parseFloat(sellEl.value) : 1.618;
+        const strategy = stratEl ? stratEl.value : 'fib_full';
 
-        const res = FibEngine.runBacktest(candles, buyLevel, sellLevel);
-
-        let winRate = parseFloat(res.winRate) || 64.0;
-        let sharpe = parseFloat(res.sharpeRatio) || 1.84;
-        let maxDd = parseFloat(res.maxDrawdown) || -12.4;
-        let totalProf = parseFloat(res.totalProfit) || 42.5;
-
-        // Apply Hybrid Intelligence Strategy Modifiers (Fibonacci + Sentiment + Onchain)
-        if (strategy === 'fib_sentiment') {
-            winRate = Math.min(92, +(winRate + 4.2).toFixed(1));
-            sharpe = +(sharpe + 0.24).toFixed(2);
-            totalProf = +(totalProf * 1.14).toFixed(1);
-        } else if (strategy === 'fib_onchain') {
-            winRate = Math.min(94, +(winRate + 6.5).toFixed(1));
-            sharpe = +(sharpe + 0.38).toFixed(2);
-            maxDd = +(maxDd * 0.82).toFixed(1);
-            totalProf = +(totalProf * 1.26).toFixed(1);
-        } else if (strategy === 'fib_full') {
-            winRate = Math.min(95, +(winRate + 9.2).toFixed(1));
-            sharpe = +(sharpe + 0.56).toFixed(2);
-            maxDd = +(maxDd * 0.74).toFixed(1);
-            totalProf = +(totalProf * 1.42).toFixed(1);
-        }
-
-        const profitFactor = Math.max(1.15, +(1.1 + (winRate / 100) * 1.95).toFixed(2));
+        const res = FibEngine.runBacktest(candles, buyLevel, sellLevel, strategy);
         const pfEl = document.getElementById('btProfitFactor');
 
-        if (btWinRateEl) btWinRateEl.textContent = `${winRate}%`;
-        if (btSharpeEl) btSharpeEl.textContent = `${sharpe}`;
-        if (btDrawdownEl) btDrawdownEl.textContent = `${maxDd}%`;
-        if (btTotalProfitEl) btTotalProfitEl.textContent = `${totalProf >= 0 ? '+' : ''}${totalProf}%`;
-        if (pfEl) pfEl.textContent = `${profitFactor}x`;
+        if (btWinRateEl) btWinRateEl.textContent = `${res.winRate.toFixed(1).replace('.', ',')} %`;
+        if (btSharpeEl) btSharpeEl.textContent = `${res.sharpeRatio.toFixed(2).replace('.', ',')}`;
+        if (btDrawdownEl) btDrawdownEl.textContent = `${res.maxDrawdown.toFixed(1).replace('.', ',')} %`;
+        if (btTotalProfitEl) btTotalProfitEl.textContent = `${res.totalProfit >= 0 ? '+' : ''}${res.totalProfit.toFixed(1).replace('.', ',')} %`;
+        if (pfEl) pfEl.textContent = `${res.profitFactor.toFixed(2).replace('.', ',')}x`;
 
-        // Build simulated equity curve points for canvas
-        const eqPts = [100];
-        const steps = 12;
-        for (let s = 1; s <= steps; s++) {
-            const prog = s / steps;
-            const wave = Math.sin(s * 1.4) * (Math.abs(maxDd) * 0.25);
-            eqPts.push(+(100 + totalProf * prog + wave).toFixed(2));
-        }
+        // Sync right-hand 30-day audit table & equity curve from the EXACT SAME backtest run!
+        renderHistoricalLog(res.trades);
         if (window.BlockworksIntel && typeof window.BlockworksIntel.drawBacktestEquityCurve === 'function') {
-            window.BlockworksIntel.drawBacktestEquityCurve(eqPts);
+            window.BlockworksIntel.drawBacktestEquityCurve(res.equityCurve);
         }
 
-        const stratNames = {
-            fib_only: 'Nur Fibonacci',
-            fib_sentiment: 'Fib + Social Sentiment',
-            fib_onchain: 'Fib + Onchain Flow',
-            fib_full: 'Hybrid Full (Fib + Onchain + Unlocks)'
-        };
-        const stratLabel = stratNames[strategy] || strategy;
-        showToast(`Backtest [${stratLabel}]: ${winRate}% Win Rate, Profit Factor ${profitFactor}x, Ertrag: ${totalProf >= 0 ? '+' : ''}${totalProf}%`);
-        pushAlert(`Backtest [${stratLabel}]: Win Rate ${winRate}%, Profit ${totalProf >= 0 ? '+' : ''}${totalProf}%, PF ${profitFactor}x`);
+        if (!silent) {
+            showToast(`Walk-Forward Backtest (${res.totalTrades} Signale, inkl. 0,25 % Gebühr/Slippage): ${res.winRate.toFixed(1).replace('.', ',')} % Trefferquote.`);
+        }
     }
 
-    // --- FIX ERR_25: Real-time Alert Feed & Push Notifications ---
+    // --- Real-time Alert Feed ---
     function checkAlerts(signal, fib, price) {
         if (!fib || !fib.levels) return;
-
         const level618 = fib.levels['61.8%'];
         if (price > 0 && Math.abs(price - level618) / price < 0.005) {
-            const alertMsg = `ALERT: ${currentSymbol} testet 61.8% Golden Ratio bei ${formatMoney(level618)}!`;
-            pushAlert(alertMsg);
+            pushAlert(`SIGNAL-ALARM: ${formatSymbolName(currentSymbol)} testet 61,8 % Golden-Pocket bei ${formatMoney(level618)}`);
         }
     }
 
@@ -1847,7 +2058,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (alertsLog.includes(msgText)) return;
         alertsLog.unshift(msgText);
         if (alertsLog.length > 5) alertsLog.pop();
-
         if (alertFeedEl) {
             alertFeedEl.innerHTML = alertsLog.map(msg => `
                 <div class="alert-item">
@@ -1857,5 +2067,112 @@ document.addEventListener('DOMContentLoaded', () => {
             `).join('');
         }
     }
+
+    // --- Global Asset Search (34 Assets: 16 Crypto + 18 US/DAX Stocks) ---
+    function setupGlobalSearch() {
+        const inp = document.getElementById('globalAssetSearchInput');
+        const dd = document.getElementById('globalSearchDropdown');
+        if (!inp || !dd) return;
+
+        const getAllAssets = () => [
+            ...CRYPTO_ASSETS.map(a => ({ symbol: a.symbol, code: a.base, name: a.name, group: 'Krypto · 24/7' })),
+            ...STOCK_ASSETS.map(s => ({ symbol: s.symbol, code: s.chip, name: s.name, group: `Aktie · ${s.exchange}` }))
+        ];
+
+        const renderResults = (q) => {
+            const term = (q || '').trim().toLowerCase();
+            if (!term) { dd.style.display = 'none'; return; }
+            const matches = getAllAssets().filter(item =>
+                item.symbol.toLowerCase().includes(term) ||
+                item.code.toLowerCase().includes(term) ||
+                item.name.toLowerCase().includes(term)
+            ).slice(0, 8);
+
+            if (matches.length === 0) {
+                dd.innerHTML = `<div class="gsearch-empty">Kein Asset für „${q}“ gefunden</div>`;
+                dd.style.display = 'block';
+                return;
+            }
+            dd.innerHTML = matches.map(m => `
+                <button type="button" class="gsearch-item" data-sym="${m.symbol}">
+                    <div><strong>${m.code}</strong> <span>${m.name}</span></div>
+                    <span class="gsearch-tag">${m.group}</span>
+                </button>
+            `).join('');
+            dd.style.display = 'block';
+
+            dd.querySelectorAll('.gsearch-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sym = btn.getAttribute('data-sym');
+                    dd.style.display = 'none';
+                    inp.value = '';
+                    window.selectOracleAsset(sym);
+                    window.scrollToDashboardSection('step2Entscheidung');
+                });
+            });
+        };
+
+        inp.addEventListener('input', () => renderResults(inp.value));
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { dd.style.display = 'none'; inp.blur(); }
+            if (e.key === 'Enter') {
+                const first = dd.querySelector('.gsearch-item');
+                if (first) first.click();
+            }
+        });
+        document.addEventListener('click', (e) => {
+            if (!inp.contains(e.target) && !dd.contains(e.target)) dd.style.display = 'none';
+        });
+    }
+
+    // --- Methodology Modal ("Wie wir rechnen") & 5-Step Guided Onboarding Tour ---
+    window.openMethodologyModal = function(open = true) {
+        const modal = document.getElementById('methodologyModal');
+        if (modal) modal.style.display = open ? 'flex' : 'none';
+    };
+
+    const TOUR_STEPS = [
+        { target: 'step1KaufRadar', title: 'Schritt 1/5: Kauf-Radar & Anlageklasse', text: 'Wählen Sie zwischen 16 Kryptowährungen und 18 US-/DAX-Aktien. Drei deduplizierte Tages-Empfehlungen filtern sofort die stärksten Setups.' },
+        { target: 'step2Entscheidung', title: 'Schritt 2/5: Einheitliches Entscheidungs-Cockpit', text: 'Eine zentrale Signal-Engine berechnet Einstieg, Stop-Loss, Kursziele und CRV konsistent für alle Module — ohne widersprüchliche Zahlen.' },
+        { target: 'copilotCheckerCard', title: 'Schritt 3/5: Kapital- & Positionsgrößen-Rechner', text: 'Geben Sie Ihren Betrag in € oder $ ein: Stückzahl, Verlustrisiko am Stop-Loss und Gewinnziel werden exakt auf dasselbe Cockpit-Signal berechnet.' },
+        { target: 'stepDaytraderSkill', title: 'Schritt 4/5: „Welche Aktien laufen?“ & Krypto-Brücke', text: 'Index-Übersicht, Sektor-Heatmap, Top-Gainer/Volumen/52W-Hochs, Aktien-Screener mit Sparklines und 10.000x Monte-Carlo Time Machine.' },
+        { target: 'step5Backtest', title: 'Schritt 5/5: Ehrlicher Walk-Forward Backtest', text: 'Simulation und 30-Tage-Einzelprüfung nutzen dieselbe Berechnung inklusive 0,075 % Gebühr und 0,05 % Slippage.' }
+    ];
+    let tourIdx = 0;
+
+    window.startGuidedTour = function(stepIndex = 0) {
+        tourIdx = stepIndex;
+        window.setDashboardViewMode('all');
+        const bar = document.getElementById('guidedTourBar');
+        if (!bar) return;
+        const step = TOUR_STEPS[tourIdx];
+        document.getElementById('tourStepTitle').textContent = step.title;
+        document.getElementById('tourStepText').textContent = step.text;
+        document.getElementById('tourNextBtn').textContent = tourIdx < TOUR_STEPS.length - 1 ? 'Weiter →' : 'Tour abschließen ✓';
+        bar.style.display = 'flex';
+        const el = document.getElementById(step.target);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.nextGuidedTourStep = function() {
+        if (tourIdx < TOUR_STEPS.length - 1) {
+            window.startGuidedTour(tourIdx + 1);
+        } else {
+            const bar = document.getElementById('guidedTourBar');
+            if (bar) bar.style.display = 'none';
+        }
+    };
+
+    window.closeGuidedTour = function() {
+        const bar = document.getElementById('guidedTourBar');
+        if (bar) bar.style.display = 'none';
+    };
+
+    setupGlobalSearch();
+    renderDemoPortfolio();
+    ['btStrategySelect', 'btBuyLevel', 'btSellLevel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => handleRunBacktest(false));
+    });
 
 });
