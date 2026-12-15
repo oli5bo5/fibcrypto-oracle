@@ -308,6 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'sectionHero': 'tabNavDecision',
             'step2Entscheidung': 'tabNavDecision',
             'step3Chart': 'tabNavChart',
+            'stepDaytraderSkill': 'tabNavDaytrader',
             'step4Fundamentals': 'tabNavSafety',
             'step5Backtest': 'tabNavBacktest'
         };
@@ -1003,6 +1004,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 8. Check & Push Alerts (FIX ERR_25)
         checkAlerts(oracleSignal, fib, currentPrice);
+
+        // 9. Sync Day-Trader Skill Engine (Stocks + Crypto Cross-Impact)
+        if (window.DayTraderSkill && typeof window.DayTraderSkill.onAssetUpdated === 'function') {
+            window.DayTraderSkill.onAssetUpdated(currentSymbol, currentPrice, candles);
+        }
     }
 
     // --- Render Top Banner ---

@@ -457,8 +457,26 @@
         if (dom.checkerCurrencyLabel) dom.checkerCurrencyLabel.textContent = currentCurr === 'USD' ? '$' : '€';
         if (dom.checkerCurrTag) dom.checkerCurrTag.textContent = currentCurr;
 
-        // Find rating item or provide instant baseline metrics until live scan completes
+        // Find rating item (Crypto or Stock from DayTraderSkill) or provide instant baseline metrics
         let item = coinRatings.find(c => c.symbol === symbol);
+        let stockInfo = null;
+        if (!item && window.DayTraderSkill && Array.isArray(window.DayTraderSkill.STOCK_UNIVERSE)) {
+            stockInfo = window.DayTraderSkill.STOCK_UNIVERSE.find(s => s.symbol === symbol);
+        }
+        if (!item && stockInfo) {
+            item = {
+                symbol: stockInfo.symbol,
+                name: stockInfo.name,
+                ticker: stockInfo.symbol,
+                price: stockInfo.price,
+                change24h: stockInfo.change,
+                rsi: String(stockInfo.rsi),
+                volatility: '2.6',
+                discountFromHigh: 3.2,
+                scores: { total: stockInfo.change >= 1 ? 82 : 71 },
+                isStock: true
+            };
+        }
         if (!item) {
             const meta = COPILOT_COINS.find(c => c.symbol === symbol) || { symbol: 'BTCUSDT', name: 'Bitcoin', ticker: 'BTC' };
             const defPrices = { BTCUSDT: 97215, ETHUSDT: 3215, SOLUSDT: 186.37, BNBUSDT: 645, XRPUSDT: 2.42, ADAUSDT: 0.96, DOGEUSDT: 0.34, AVAXUSDT: 38.5, LINKUSDT: 17.82, DOTUSDT: 7.4, SUIUSDT: 3.45, NEARUSDT: 5.8, LTCUSDT: 104, MATICUSDT: 0.54, SHIBUSDT: 0.000024, INJUSDT: 24.8 };
@@ -567,6 +585,15 @@
                 <div class="checker-dca-tip">
                     Taktik: ${dcaAdvice}
                 </div>
+                ${(() => {
+                    if (!window.DayTraderSkill) return '';
+                    const dt = window.DayTraderSkill.getPlanAndSim(symbol, item.price);
+                    const imp = window.DayTraderSkill.getStockCryptoImpact();
+                    if (stockInfo) {
+                        return `<div class="checker-dt-impact"><strong>Day-Trader Skill (${stockInfo.setup}):</strong> Time Machine Ziel-Quote <strong>${dt.sim.targetPct.toFixed(1)}%</strong> · Risk-Gate <strong>${dt.risk.status}</strong> · Auswirkung auf Krypto: <strong>${stockInfo.cryptoCorr.join(', ')}</strong> (β ${stockInfo.corrBeta})</div>`;
+                    }
+                    return `<div class="checker-dt-impact"><strong>Aktien → Krypto-Signal (${imp.regime}):</strong> ${imp.advice} (Multiplikator: <strong>${imp.cryptoMultiplier.toFixed(2)}x</strong> · Risk-Gate: <strong>${dt.risk.status}</strong>)</div>`;
+                })()}
             </div>
 
             <div class="checker-metrics-grid">

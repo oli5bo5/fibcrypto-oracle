@@ -1884,10 +1884,218 @@ button { cursor: pointer; }
 .app-footer span[onclick]:hover { color: var(--primary-deep); text-decoration: underline; }
 
 /* --------------------------------------------------------------------------
+   12B. DAY-TRADER SKILL SUITE & ASSET CLASS SWITCHER (v18.0)
+   -------------------------------------------------------------------------- */
+.asset-class-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.asset-class-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.asset-class-btn {
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.asset-class-btn.active { background: var(--primary-deep); border-color: var(--primary-deep); color: #ffffff; }
+
+.asset-class-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.asset-class-heading { font-size: 0.72rem; font-weight: 700; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.03em; }
+
+.dt-impact-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--primary-tint);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  margin-bottom: 14px;
+  font-size: 0.8rem;
+  color: var(--primary-deep);
+  cursor: pointer;
+}
+
+.dt-impact-ribbon:hover { background: #dbeafe; }
+
+.dt-ribbon-tag {
+  background: var(--primary-deep);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.03em;
+}
+
+.checker-dt-impact {
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-left: 4px solid var(--primary-deep);
+  border-radius: var(--radius-sm);
+  color: #0c4a6e;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.dt-grid-3 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+
+.dt-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; padding: 18px 20px; }
+
+.dt-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+
+.dt-table-wrap { max-height: 310px; overflow-y: auto; }
+
+.dt-scanner-table th { padding: 7px 6px; font-size: 0.66rem; }
+
+.dt-scanner-table td { padding: 8px 6px; font-size: 0.76rem; }
+
+.dt-scanner-table tr { cursor: pointer; }
+
+.dt-scanner-table tr.dt-row-active td { background: var(--primary-tint); }
+
+.dt-sym-main { font-weight: 800; color: var(--text); font-family: var(--font); }
+
+.dt-sym-sub { font-size: 0.66rem; color: var(--text-faint); }
+
+.dt-setup-pill, .dt-corr-pill {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.dt-controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.dt-mini-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; font-weight: 700; color: var(--text-faint); text-transform: uppercase; }
+
+.dt-mini-field .form-control { height: 36px; font-size: 0.78rem; padding: 4px 10px; }
+
+.dt-plan-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+}
+
+.dt-plan-strip small { display: block; font-size: 0.66rem; font-weight: 700; color: var(--text-faint); text-transform: uppercase; }
+
+.dt-plan-strip strong { font-family: var(--font-mono); font-size: 0.86rem; color: var(--text); }
+
+.dt-sim-verdict {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.76rem;
+}
+
+.dt-sim-verdict strong { font-size: 0.82rem; }
+
+.dt-odds-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+.dt-odd-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.dt-odd-box span { display: block; font-size: 0.65rem; font-weight: 700; color: var(--text-faint); }
+
+.dt-odd-box strong { font-family: var(--font-mono); font-size: 0.88rem; }
+
+.dt-hist-wrap { background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+.dt-hist-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 48px; }
+
+.dt-hist-bar { border-radius: 3px 3px 0 0; min-height: 4px; }
+
+.dt-bar-neg { background: #fca5a5; }
+
+.dt-bar-pos { background: #34d399; }
+
+.dt-hist-axis { display: flex; justify-content: space-between; font-size: 0.64rem; color: var(--text-faint); font-family: var(--font-mono); margin-top: 4px; }
+
+.dt-risk-box, .dt-insider-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.dt-risk-row { display: flex; justify-content: space-between; gap: 8px; color: var(--text-soft); }
+
+.dt-risk-row strong { color: var(--text); font-family: var(--font-mono); }
+
+.dt-risk-ok { color: var(--success-text); font-weight: 700; font-size: 0.74rem; }
+
+.dt-risk-warn { color: var(--warning); font-weight: 700; font-size: 0.74rem; }
+
+.dt-insider-title, .dt-impact-title { font-size: 0.72rem; font-weight: 800; color: var(--primary-deep); text-transform: uppercase; letter-spacing: 0.02em; }
+
+.dt-insider-line { font-size: 0.76rem; color: var(--text-soft); line-height: 1.4; }
+
+.dt-impact-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+.dt-impact-chip {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.dt-impact-chip:hover { border-color: var(--primary); background: var(--primary-tint); }
+
+.dt-ic-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text); }
+
+.dt-ic-beta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--primary); font-weight: 700; }
+
+.dt-ic-driver { font-size: 0.68rem; color: var(--text-faint); margin: 2px 0; }
+
+.dt-ic-res { font-size: 0.72rem; font-weight: 800; }
+
+.dt-card-foot { font-size: 0.72rem; color: var(--text-faint); margin-top: auto; }
+
+/* --------------------------------------------------------------------------
    13. FOUR CLEAN BREAKPOINTS (1440, 1280, 1024, 720)
    -------------------------------------------------------------------------- */
 @media (max-width: 1280px) {
-  .dashboard-editorial-layout {
+  .dashboard-editorial-layout, .dt-grid-3 {
     grid-template-columns: 1fr;
   }
   .sidebar-column {

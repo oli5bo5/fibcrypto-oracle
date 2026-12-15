@@ -17,7 +17,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fibcrypto-oracle.vercel.app">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css?v=17.2">
+    <link rel="stylesheet" href="style.css?v=18.0">
 </head>
 <body>
 
@@ -89,6 +89,11 @@
                 <button type="button" class="nav-tab" id="tabNavBacktest" onclick="window.scrollToDashboardSection('step5Backtest')">
                     <span class="nav-tab-num">5</span>
                     <span class="nav-tab-label">Backtest</span>
+                    <span class="nav-dots"><i></i><i></i><i></i></span>
+                </button>
+                <button type="button" class="nav-tab" id="tabNavDaytrader" onclick="window.scrollToDashboardSection('stepDaytraderSkill')">
+                    <span class="nav-tab-num">DT</span>
+                    <span class="nav-tab-label">Day-Trader</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
                 <button type="button" class="nav-tab nav-tab-subtle" id="tabHydroBtn" data-tooltip="Injective Liquid Staking: INJ zu hINJ staken mit 16.42% APR">
@@ -700,6 +705,21 @@
 
                 <!-- Strategy Filter Bar & Asset-Class Toggles -->
                 <div class="radar-controls-card">
+                    <div class="asset-class-bar">
+                        <div class="asset-class-tabs" role="tablist" aria-label="Anlageklasse wählen">
+                            <button type="button" id="btnClassCrypto" class="asset-class-btn active" onclick="window.switchAssetClass ? window.switchAssetClass('crypto') : null">Kryptowährungen (Top 16 · 24/7)</button>
+                            <button type="button" id="btnClassStocks" class="asset-class-btn" onclick="window.switchAssetClass ? window.switchAssetClass('stock') : null">Aktien (XETRA &amp; US Tech · Day-Trader)</button>
+                        </div>
+                        <div class="asset-class-badges">
+                            <span id="assetSelectionHeading" class="asset-class-heading">KRYPTOWÄHRUNG WÄHLEN — TOP MÄRKTE (24/7 LIVE)</span>
+                            <span id="cryptoActiveBadge" class="status-badge badge-support">BTC/USDT (Bitcoin)</span>
+                            <span id="stockStatusBadge" class="status-badge" style="display: none;">BÖRSE</span>
+                        </div>
+                    </div>
+                    <div class="dt-impact-ribbon" onclick="window.scrollToDashboardSection('stepDaytraderSkill')" title="Zum Day-Trader Skill &amp; Krypto-Korrelation springen">
+                        <span class="dt-ribbon-tag">DAY-TRADER SKILL</span>
+                        <span id="dtStockCryptoBannerText">Aktien-ORB-Scanner &amp; 10.000x Time Machine aktiv — Klick für Aktien-zu-Krypto-Auswirkung →</span>
+                    </div>
                     <div class="radar-filter-row">
                         <div class="copilot-filters-group">
                             <span style="font-size: 0.72rem; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); margin-right: 6px; text-transform: uppercase;">Filter:</span>
@@ -771,14 +791,7 @@
                             </div>
                         </div>
 
-                        <!-- Asset Class Switcher (Hidden / Subtle) -->
-                        <div style="display: none;">
-                            <button id="btnClassCrypto" class="active"></button>
-                            <button id="btnClassStocks"></button>
-                            <span id="assetSelectionHeading"></span>
-                            <span id="cryptoActiveBadge"></span>
-                            <span id="stockStatusBadge"></span>
-                        </div>
+
 
                         <!-- Expandable Multi-Asset Live Grid (Blockworks) -->
                         <div id="bwAssetGridWrapper" class="bw-drawer-panel" style="display: none; margin-top: 14px;">
@@ -1075,6 +1088,17 @@
                             <option value="MATICUSDT">MATIC · Polygon</option>
                             <option value="SHIBUSDT">SHIB · Shiba Inu</option>
                             <option value="INJUSDT">INJ · Injective</option>
+                            <optgroup label="Aktien (Day-Trader Skill · US &amp; XETRA)">
+                                <option value="NVDA">NVDA · NVIDIA Corp. (NASDAQ)</option>
+                                <option value="TSLA">TSLA · Tesla Inc. (NASDAQ)</option>
+                                <option value="AAPL">AAPL · Apple Inc. (NASDAQ)</option>
+                                <option value="MSFT">MSFT · Microsoft Corp. (NASDAQ)</option>
+                                <option value="SAP.DE">SAP.DE · SAP SE (XETRA)</option>
+                                <option value="SIE.DE">SIE.DE · Siemens AG (XETRA)</option>
+                                <option value="AIR.DE">AIR.DE · Airbus SE (XETRA)</option>
+                                <option value="ALV.DE">ALV.DE · Allianz SE (XETRA)</option>
+                                <option value="DTE.DE">DTE.DE · Deutsche Telekom (XETRA)</option>
+                            </optgroup>
                         </select>
                     </div>
 
@@ -1108,6 +1132,22 @@
         </section>
 
 
+
+        <!-- ============================================================= -->
+        <!-- DAY-TRADER SKILL SUITE (AKTIEN & KRYPTO-AUSWIRKUNG)           -->
+        <!-- ============================================================= -->
+        <section class="flow-step-section" id="stepDaytraderSkill">
+            <div class="flow-step-header" style="border-left-color: var(--primary);">
+                <div class="flow-step-badge-wrap">
+                    <span class="flow-step-pill">DAY-TRADER SKILL · GITHUB INTEGRATION</span>
+                    <h2 class="flow-step-title">AKTIEN DAY-TRADER SUITE &amp; KRYPTO-AUSWIRKUNG</h2>
+                </div>
+                <div class="flow-step-desc">
+                    <strong>11-Skill-Workflow für Aktienkauf &amp; Krypto-Verknüpfung:</strong> Opening-Range-Scanner (<code>/trader-scanner</code>), Exit-Planer (<code>/trader-exit</code>), 10.000x Monte-Carlo Time Machine (<code>/trader-timemachine</code>), Risk-Gate (<code>/trader-risk</code>), Congress/Pelosi-Tracker (<code>/trader-pelosi</code>) und direkte Echtzeit-Auswirkung auf Kryptowährungen.
+                </div>
+            </div>
+            <div id="daytraderSkillContent"></div>
+        </section>
 
         <!-- ============================================================= -->
         <!-- SCHRITT 4: FUNDAMENTALER SICHERHEITS-CHECK                  -->
@@ -1899,11 +1939,12 @@
     <div id="toastContainer"></div>
 
     <!-- Scripts -->
-    <script src="fibonacci_engine.js?v=17.2"></script>
-    <script src="hydro_console.js?v=17.2"></script>
-    <script src="copilot_engine.js?v=17.2"></script>
-    <script src="blockworks_intel.js?v=17.2"></script>
-    <script src="app.js?v=17.2"></script>
-    <script src="ai_assistant.js?v=17.2"></script>
+    <script src="fibonacci_engine.js?v=18.0"></script>
+    <script src="hydro_console.js?v=18.0"></script>
+    <script src="copilot_engine.js?v=18.0"></script>
+    <script src="blockworks_intel.js?v=18.0"></script>
+    <script src="daytrader_skill.js?v=18.0"></script>
+    <script src="app.js?v=18.0"></script>
+    <script src="ai_assistant.js?v=18.0"></script>
 </body>
 </html>
