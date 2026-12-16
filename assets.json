@@ -379,6 +379,219 @@
         "finnhub": "TSLA",
         "twelvedata": "TSLA"
       }
+    },
+    {
+      "symbol": "COIN",
+      "display": "Coinbase (NASDAQ)",
+      "name": "Coinbase Global Inc.",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "Krypto-Börse / FinTech",
+      "providers": { "yahoo": "COIN", "finnhub": "COIN", "twelvedata": "COIN" }
+    },
+    {
+      "symbol": "MSTR",
+      "display": "Strategy (NASDAQ)",
+      "name": "Strategy Inc. (MicroStrategy)",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "Enterprise AI / BTC Treasury",
+      "providers": { "yahoo": "MSTR", "finnhub": "MSTR", "twelvedata": "MSTR" }
+    },
+    {
+      "symbol": "PLTR",
+      "display": "Palantir (NASDAQ)",
+      "name": "Palantir Technologies Inc.",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "KI / Datenanalyse",
+      "providers": { "yahoo": "PLTR", "finnhub": "PLTR", "twelvedata": "PLTR" }
+    },
+    {
+      "symbol": "AMD",
+      "display": "AMD (NASDAQ)",
+      "name": "Advanced Micro Devices",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "Halbleiter",
+      "providers": { "yahoo": "AMD", "finnhub": "AMD", "twelvedata": "AMD" }
+    },
+    {
+      "symbol": "META",
+      "display": "Meta (NASDAQ)",
+      "name": "Meta Platforms Inc.",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "Digital Platforms / KI",
+      "providers": { "yahoo": "META", "finnhub": "META", "twelvedata": "META" }
+    },
+    {
+      "symbol": "AMZN",
+      "display": "Amazon (NASDAQ)",
+      "name": "Amazon.com Inc.",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "E-Commerce / Cloud",
+      "providers": { "yahoo": "AMZN", "finnhub": "AMZN", "twelvedata": "AMZN" }
+    },
+    {
+      "symbol": "AVGO",
+      "display": "Broadcom (NASDAQ)",
+      "name": "Broadcom Inc.",
+      "class": "stock",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "Halbleiter / Infrastruktur",
+      "providers": { "yahoo": "AVGO", "finnhub": "AVGO", "twelvedata": "AVGO" }
+    },
+    {
+      "symbol": "RHM.DE",
+      "display": "Rheinmetall (XETRA)",
+      "name": "Rheinmetall AG",
+      "class": "stock",
+      "exchange": "XETRA",
+      "country": "DE",
+      "currency": "EUR",
+      "sector": "Industrie / Sicherheit",
+      "providers": { "yahoo": "RHM.DE", "finnhub": "RHM.DE", "twelvedata": "RHM" }
+    },
+    {
+      "symbol": "IFX.DE",
+      "display": "Infineon (XETRA)",
+      "name": "Infineon Technologies AG",
+      "class": "stock",
+      "exchange": "XETRA",
+      "country": "DE",
+      "currency": "EUR",
+      "sector": "Halbleiter / Auto",
+      "providers": { "yahoo": "IFX.DE", "finnhub": "IFX.DE", "twelvedata": "IFX" }
+    }
+  ],
+  "indices": [
+    {
+      "symbol": "SPX",
+      "display": "S&P 500",
+      "name": "S&P 500 Index",
+      "class": "index",
+      "exchange": "NYSE/NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "US Leitindex",
+      "providers": { "yahoo": "^GSPC" }
+    },
+    {
+      "symbol": "NDX",
+      "display": "Nasdaq 100",
+      "name": "NASDAQ-100 Index",
+      "class": "index",
+      "exchange": "NASDAQ",
+      "country": "US",
+      "currency": "USD",
+      "sector": "US Tech-Index",
+      "providers": { "yahoo": "^NDX" }
+    },
+    {
+      "symbol": "DJI",
+      "display": "Dow Jones",
+      "name": "Dow Jones Industrial Average",
+      "class": "index",
+      "exchange": "NYSE",
+      "country": "US",
+      "currency": "USD",
+      "sector": "US Blue-Chip-Index",
+      "providers": { "yahoo": "^DJI" }
+    },
+    {
+      "symbol": "DAX",
+      "display": "DAX 40",
+      "name": "Deutscher Aktienindex 40",
+      "class": "index",
+      "exchange": "XETRA",
+      "country": "DE",
+      "currency": "EUR",
+      "sector": "Deutscher Leitindex",
+      "providers": { "yahoo": "^GDAXI" }
+    },
+    {
+      "symbol": "TDX",
+      "display": "TecDAX",
+      "name": "TecDAX Performance Index",
+      "class": "index",
+      "exchange": "XETRA",
+      "country": "DE",
+      "currency": "EUR",
+      "sector": "Deutscher Tech-Index",
+      "providers": { "yahoo": "^TECDAX" }
+    },
+    {
+      "symbol": "SX5E",
+      "display": "EuroStoxx 50",
+      "name": "EURO STOXX 50",
+      "class": "index",
+      "exchange": "EUREX",
+      "country": "EU",
+      "currency": "EUR",
+      "sector": "Europäischer Leitindex",
+      "providers": { "yahoo": "^STOXX50E" }
+    }
+  ],
+  "commodities": [
+    {
+      "symbol": "XAU",
+      "display": "Gold (Spot/Future)",
+      "name": "Gold Futures (COMEX)",
+      "class": "commodity",
+      "exchange": "COMEX",
+      "country": "GLOBAL",
+      "currency": "USD",
+      "sector": "Edelmetalle",
+      "providers": { "yahoo": "GC=F" }
+    },
+    {
+      "symbol": "XAG",
+      "display": "Silber (Future)",
+      "name": "Silber Futures (COMEX)",
+      "class": "commodity",
+      "exchange": "COMEX",
+      "country": "GLOBAL",
+      "currency": "USD",
+      "sector": "Edelmetalle",
+      "providers": { "yahoo": "SI=F" }
+    },
+    {
+      "symbol": "WTI",
+      "display": "Rohöl WTI",
+      "name": "WTI Crude Oil Futures",
+      "class": "commodity",
+      "exchange": "NYMEX",
+      "country": "GLOBAL",
+      "currency": "USD",
+      "sector": "Energie",
+      "providers": { "yahoo": "CL=F" }
+    },
+    {
+      "symbol": "NG",
+      "display": "Erdgas (Henry Hub)",
+      "name": "Natural Gas Futures",
+      "class": "commodity",
+      "exchange": "NYMEX",
+      "country": "GLOBAL",
+      "currency": "USD",
+      "sector": "Energie",
+      "providers": { "yahoo": "NG=F" }
     }
   ]
 }

@@ -45,7 +45,7 @@ class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With')
         self.end_headers()
 
@@ -93,12 +93,14 @@ class handler(BaseHTTPRequestHandler):
                 elif '/api/klines' in path: route = 'klines'
                 elif '/api/stock/quote' in path: route = 'stock/quote'
                 elif '/api/stock/klines' in path: route = 'stock/klines'
+                elif '/api/assets' in path: route = 'assets'
                 elif '/api/market/spread' in path: route = 'market/spread'
                 elif '/api/market/top-assets' in path: route = 'market/top-assets'
                 elif '/api/news' in path: route = 'news'
                 elif '/api/social/' in path: route = 'social/mindshare'
                 elif '/api/unlocks/' in path: route = 'unlocks/upcoming'
                 elif '/api/onchain/' in path: route = 'onchain/metrics'
+                elif '/api/ai/chat' in path or '/api/ai/assistant' in path or '/api/chat' in path: route = 'ai/chat'
                 elif '/api/ai/' in path: route = 'ai/explain-signal'
                 elif '/api/mcp' in path: route = 'mcp'
                 elif 'healthz' in path: route = 'healthz'
@@ -108,6 +110,10 @@ class handler(BaseHTTPRequestHandler):
             # -------------------------------------------------------------
             if route == 'healthz':
                 send_json(data_hub.get_health_status(), 200, 'no-cache')
+                return
+
+            if route == 'assets':
+                send_json(data_hub.get_asset_catalog(), 200, 'public, max-age=60, s-maxage=60')
                 return
 
             if route == 'market/top-assets':
@@ -136,6 +142,13 @@ class handler(BaseHTTPRequestHandler):
             if route.startswith('onchain/'):
                 asset = qs.get('asset', ['BTCUSDT'])[0]
                 send_json(data_hub.get_onchain_metrics(asset), 200, 'public, max-age=30, s-maxage=30')
+                return
+
+            if route == 'ai/chat':
+                query = qs.get('query', qs.get('message', ['']))[0]
+                asset = qs.get('asset', ['BTCUSDT'])[0]
+                curr = qs.get('currency', ['EUR'])[0]
+                send_json(data_hub.chat_assistant_ai(query, asset, curr), 200, 'no-cache')
                 return
 
             if route.startswith('ai/'):
@@ -169,7 +182,7 @@ class handler(BaseHTTPRequestHandler):
                 if symbol == 'EURUSDT':
                     send_json(get_eur_rate(), 200, 'public, max-age=60, s-maxage=60')
                     return
-                if symbol.endswith('.DE') or symbol in ['AAPL', 'MSFT', 'NVDA', 'TSLA']:
+                if data_hub.is_non_crypto_symbol(symbol):
                     quote = data_hub.get_stock_quote(symbol)
                     if quote:
                         send_json(quote, 200, 'public, max-age=30, s-maxage=30')
@@ -186,7 +199,7 @@ class handler(BaseHTTPRequestHandler):
                 symbol = qs.get('symbol', ['BTCUSDT'])[0]
                 interval = qs.get('interval', ['4h'])[0]
                 limit = int(qs.get('limit', ['100'])[0])
-                if symbol.endswith('.DE') or symbol in ['AAPL', 'MSFT', 'NVDA', 'TSLA']:
+                if data_hub.is_non_crypto_symbol(symbol):
                     data = data_hub.get_stock_klines(symbol, interval, limit)
                 else:
                     data = data_hub.get_crypto_klines(symbol, interval, limit)
@@ -276,11 +289,12 @@ class handler(BaseHTTPRequestHandler):
             self.wfile.write(resp_bytes)
 
         try:
-            if 'ai/assistant' in route or '/api/ai/assistant' in path or '/api/chat' in path:
+            if 'ai/chat' in route or 'ai/assistant' in route or '/api/ai/chat' in path or '/api/ai/assistant' in path or '/api/chat' in path:
                 query = body.get('message', body.get('query', ''))
                 asset = body.get('asset', 'BTCUSDT')
                 curr = body.get('currency', 'EUR')
-                send_json(data_hub.chat_assistant_ai(query, asset, curr))
+                ctx = body.get('context', None)
+                send_json(data_hub.chat_assistant_ai(query, asset, curr, ctx))
                 return
 
             if 'ai/explain-signal' in route or '/api/ai/' in path:

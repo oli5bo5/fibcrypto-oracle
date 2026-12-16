@@ -58,9 +58,26 @@ def load_assets():
                 return json.load(f)
     except Exception as e:
         print(f"[DATA HUB WARN] Failed to load assets.json: {e}")
-    return {"crypto": [], "stocks": []}
+    return {"crypto": [], "stocks": [], "indices": [], "commodities": []}
 
 ASSETS = load_assets()
+
+def get_asset_catalog():
+    return {
+        "version": ASSETS.get("version", "1.0.0"),
+        "crypto": ASSETS.get("crypto", []),
+        "stocks": ASSETS.get("stocks", []),
+        "indices": ASSETS.get("indices", []),
+        "commodities": ASSETS.get("commodities", [])
+    }
+
+def is_non_crypto_symbol(symbol):
+    sym_u = (symbol or "").upper()
+    for grp in ("stocks", "indices", "commodities"):
+        for item in ASSETS.get(grp, []):
+            if item.get("symbol", "").upper() == sym_u or item.get("providers", {}).get("yahoo", "").upper() == sym_u:
+                return True
+    return sym_u.endswith(".DE") or sym_u.startswith("^") or "=F" in sym_u
 
 def get_crypto_meta(symbol):
     sym_clean = symbol.upper().replace("-", "").replace("/", "")
@@ -80,14 +97,17 @@ def get_crypto_meta(symbol):
 
 def get_stock_meta(symbol):
     sym_clean = symbol.upper()
-    for s in ASSETS.get("stocks", []):
-        if s["symbol"].upper() == sym_clean:
-            return s
+    for grp in ("stocks", "indices", "commodities"):
+        for s in ASSETS.get(grp, []):
+            if s["symbol"].upper() == sym_clean or s.get("providers", {}).get("yahoo", "").upper() == sym_clean:
+                return s
     return {
         "symbol": sym_clean,
         "name": sym_clean,
+        "class": "stock",
         "exchange": "XETRA" if sym_clean.endswith(".DE") else "NASDAQ",
-        "currency": "EUR" if sym_clean.endswith(".DE") else "USD"
+        "currency": "EUR" if sym_clean.endswith(".DE") else "USD",
+        "providers": {"yahoo": sym_clean}
     }
 
 # ------------------------------------------------------------------------------
@@ -380,6 +400,8 @@ def get_market_spread(symbol):
 def get_stock_quote(symbol):
     meta = get_stock_meta(symbol)
     std_sym = meta["symbol"]
+    yf_sym = meta.get("providers", {}).get("yahoo", std_sym)
+    yf_quoted = urllib.parse.quote(yf_sym, safe=".")
     cache_key = f"quote:stock:{std_sym}"
 
     cached_data, is_stale = cache.get(cache_key, allow_stale=False)
@@ -387,10 +409,11 @@ def get_stock_quote(symbol):
         return cached_data
 
     exchange = meta.get("exchange", "XETRA" if std_sym.endswith(".DE") else "NASDAQ")
+    asset_class = meta.get("class", "stock")
     status = get_market_status(exchange, "stock")
 
     try:
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{std_sym}?interval=1d&range=5d"
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yf_quoted}?interval=1d&range=5d"
         data = fetch_json(url, timeout=4.0)
         if data and "chart" in data and data["chart"].get("result"):
             res = data["chart"]["result"][0]
@@ -411,6 +434,7 @@ def get_stock_quote(symbol):
 
             payload = {
                 "symbol": std_sym,
+                "yahooSymbol": yf_sym,
                 "name": meta.get("name", std_sym),
                 "display": meta.get("display", std_sym),
                 "lastPrice": str(round(last_price, 2)),
@@ -423,14 +447,14 @@ def get_stock_quote(symbol):
                 "marketState": status["status"],
                 "isOpen": status["isOpen"],
                 "marketNotice": status["notice"],
-                "delayNotice": f"Quelle: {real_exchange} (15 Min. verzögert)",
-                "class": "stock",
-                "sector": meta.get("sector", "Aktienmarkt")
+                "delayNotice": f"Quelle: Yahoo Finance / {real_exchange} (verzögert)",
+                "class": asset_class,
+                "sector": meta.get("sector", "Markt")
             }
             cache.set(cache_key, payload, ttl_seconds=60)
             return payload
     except Exception as e_stock:
-        print(f"[DATA HUB ERROR] Stock quote fetch failed for {std_sym}: {e_stock}")
+        print(f"[DATA HUB ERROR] Stock quote fetch failed for {std_sym} ({yf_sym}): {e_stock}")
 
     # Fallback to stale cache if available
     stale_data, _ = cache.get(cache_key, allow_stale=True)
@@ -444,6 +468,8 @@ def get_stock_quote(symbol):
 def get_stock_klines(symbol, interval="1d", limit=100):
     meta = get_stock_meta(symbol)
     std_sym = meta["symbol"]
+    yf_sym = meta.get("providers", {}).get("yahoo", std_sym)
+    yf_quoted = urllib.parse.quote(yf_sym, safe=".")
     cache_key = f"klines:stock:{std_sym}:{interval}:{limit}"
 
     cached_data, is_stale = cache.get(cache_key, allow_stale=False)
@@ -451,11 +477,10 @@ def get_stock_klines(symbol, interval="1d", limit=100):
         return cached_data
 
     # Map intervals to Yahoo Finance query parameters
-    if interval == "1h":
-        yf_interval = "1h"
-        yf_range = "1mo"
+    if interval in ("15m", "1h"):
+        yf_interval = "15m" if interval == "15m" else "1h"
+        yf_range = "5d" if interval == "15m" else "1mo"
     elif interval == "4h":
-        # Yahoo Finance doesn't offer native 4h candles, we use 1h candles with 3mo range
         yf_interval = "1h"
         yf_range = "3mo"
     else:
@@ -463,7 +488,7 @@ def get_stock_klines(symbol, interval="1d", limit=100):
         yf_range = "1y"
 
     try:
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{std_sym}?interval={yf_interval}&range={yf_range}"
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yf_quoted}?interval={yf_interval}&range={yf_range}"
         data = fetch_json(url, timeout=4.5)
         if data and "chart" in data and data["chart"].get("result"):
             res = data["chart"]["result"][0]
@@ -1323,153 +1348,181 @@ def handle_mcp_request(tool_name, args=None):
             ]
         }
 
-def chat_assistant_ai(query="", asset="BTCUSDT", currency="EUR"):
+def chat_assistant_ai(query="", asset="BTCUSDT", currency="EUR", context=None):
     """
-    Intelligent conversational crypto co-pilot & onboarding guide assistant.
-    Provides structured, actionable, and human-friendly explanations.
+    Falcon Assistant live market & risk analysis endpoint.
+    Uses live market data and client portfolio/signal state for consistent answers.
     """
     q = (query or "").strip().lower()
-    short_sym = _clean_short_symbol(asset)
+    ctx = context if isinstance(context, dict) else {}
     curr_symbol = "€" if currency == "EUR" else "$"
-    
-    # 1. How to use the website / Onboarding Guide
-    if any(k in q for k in ["wie funktioniert", "anleitung", "hilfe", "was kann ich", "erklär", "start", "übersicht", "workflow", "schritte"]):
+    short_sym = _clean_short_symbol(asset)
+    live_price = ctx.get("price")
+    live_sig = ctx.get("signal")
+    live_conf = ctx.get("confidence")
+    live_crv = ctx.get("crv")
+    live_rsi = ctx.get("rsi")
+    live_fib = ctx.get("fibLevel")
+    port_val = ctx.get("portfolioValue")
+    port_daily = ctx.get("dailyPnlPct")
+    port_dd = ctx.get("drawdownPct")
+    port_risk = ctx.get("riskScore")
+    stop_cov = ctx.get("stopCoverage")
+    disclaimer = "\n\n_Hinweis: Automatisierte Marktanalyse zu Bildungszwecken — keine Anlageberatung und keine Renditegarantie._"
+
+    # 1. Portfolio & Risk Audit Question
+    if any(k in q for k in ["portfolio", "depot", "bestand", "drawdown", "guv", "pnl", "absicherung", "schwachstelle"]):
+        if port_val is not None:
+            reply_lines = [
+                "**Aktuelle Portfolio- & Risikoanalyse (Falcon Cash):**",
+                f"• **Portfoliowert:** {curr_symbol}{float(port_val):,.2f} (Tages-GuV: {float(port_daily or 0):+.2f}%)",
+                f"• **Risiko-Score & Drawdown:** Score {port_risk or '—'} / 10 | Aktueller Drawdown: {float(port_dd or 0):.2f}%",
+                f"• **Stop-Loss-Abdeckung:** {stop_cov or 'Prüfung in Portfolio-Ansicht'}",
+                "\nÖffnen Sie den Bereich **Portfolio**, um Positionen hinzuzufügen, Einstiegskurse anzupassen oder fehlende Stop-Loss-Marken zu setzen."
+            ]
+        else:
+            reply_lines = [
+                "**Portfolio- & Risikoprüfung:**",
+                "Im Bereich **Portfolio** sehen Sie Ihren dynamisch berechneten Gesamtwert, Tages- und Gesamt-GuV, Risiko-Score und Drawdown in Echtzeit.",
+                "Empfehlung: Hinterlegen Sie bei jeder aktiven Position einen Stop-Loss gemäß Ihren Risikoregeln (z. B. max. 12% Depot-Schutzgrenze)."
+            ]
         return {
-            "title": "Schritt-für-Schritt Anleitung: So nutzen Sie diese Plattform",
-            "reply": (
-                "**Herzlich willkommen bei FibCrypto Oracle × Blockworks.**\n\n"
-                "Diese Plattform beantwortet Ihnen in 5 einfachen Schritten die Frage, **welche Kryptowährung Sie jetzt kaufen sollten** und wie Sie Ihr Kapital absichern:\n\n"
-                "**1. Schritt 1 — Kauf-Radar:**\n"
-                "Ganz oben sehen Sie die Top-3-Kaufempfehlungen des Tages und das 100-Punkte-Ranking aller 16 führenden Blockchains. Hier finden Sie sofort heraus, wer gerade das beste Momentum hat.\n\n"
-                "**2. Schritt 2 — Entscheidungs-Cockpit:**\n"
-                "Wählen Sie einen Coin aus. Das Orakel gibt Ihnen ein eindeutiges Signal (z. B. **KAUFSIGNAL**), nennt den optimalen Einstiegskurs, das Kursziel und den **Stop-Loss zur Verlustbegrenzung**.\n\n"
-                "**3. Ihr persönlicher Investitions-Rechner:**\n"
-                "Geben Sie z. B. `1.000 €` ein: Der Rechner zeigt Ihnen auf den Cent genau das maximale Verlustrisiko (z. B. nur -15 €) und den erwarteten Gewinn.\n\n"
-                "**4. Schritt 3 — Interaktiver Chart:**\n"
-                "Prüfen Sie visuell, ob der Kurs das goldene 61.8% Fibonacci-Retracement (Golden Pocket) testet, und lesen Sie die technische RSI/MACD-Ampel ab.\n\n"
-                "**5. Schritt 4 & 5 — Sicherheits-Check & Backtest:**\n"
-                "Stellen Sie sicher, dass keine gefährlichen Insider-Verkäufe (Token Unlocks) anstehen, und prüfen Sie die historische Trefferquote (71.7% Win Rate)."
-            ),
+            "title": "Portfolio- & Risikoanalyse",
+            "reply": "\n".join(reply_lines) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
             "actions": [
-                {"label": "Zum Kauf-Radar (Schritt 1)", "action": "scroll", "target": "step1KaufRadar"},
-                {"label": "Zum Entscheidungs-Cockpit (Schritt 2)", "action": "scroll", "target": "step2Entscheidung"},
-                {"label": "Zum Investitions-Rechner", "action": "scroll", "target": "copilotCheckerCard"}
+                {"label": "Portfolio öffnen", "action": "navigate", "target": "portfolio"},
+                {"label": "Risikoregeln prüfen", "action": "navigate", "target": "settings"}
             ]
         }
 
-    # 2. What coin to buy today / Recommendations
-    if any(k in q for k in ["welchen coin", "was kaufen", "kaufempfehlung", "welche krypto", "top coin", "welcher coin", "bester coin", "opportunität"]):
+    # 2. Onboarding / How Falcon Cash works
+    if any(k in q for k in ["wie funktioniert", "anleitung", "hilfe", "was kann ich", "erklär", "übersicht", "workflow", "falcon"]):
+        return {
+            "title": "Falcon Cash Arbeitsfläche im Überblick",
+            "reply": (
+                "**Willkommen bei Falcon Cash.** Die Anwendung gliedert sich in sechs strukturierte Arbeitsbereiche:\n\n"
+                "• **Übersicht:** Portfolio-Wert, Tages-GuV, Risiko-Score, Sharpe Ratio, Entwicklungschart, Marktimpulse und aktuelles Hauptsignal.\n"
+                "• **Märkte:** Multi-Asset Watchlist für Krypto, Aktien, Indizes & Rohstoffe mit Auswahlkatalog (`Asset hinzufügen`).\n"
+                "• **Signale:** Automatisch berechnete Fibonacci/RSI/MACD-Signale sowie ein Baukasten für Ihre **eigenen Signale**.\n"
+                "• **Portfolio:** Positionen verwalten (Bestand, Einstiegskurs, optional Stop-Loss) inkl. Live-Drawdown-Berechnung.\n"
+                "• **Research:** Fibonacci-Methodik, On-Chain-Metriken, Transparenz-Checks und Walk-Forward-Backtest.\n"
+                "• **Einstellungen:** Datenquellen, Risikoregeln und Benachrichtigungen."
+            ) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
+            "actions": [
+                {"label": "Zu Märkte", "action": "navigate", "target": "markets"},
+                {"label": "Eigene Signale", "action": "navigate", "target": "signals"}
+            ]
+        }
+
+    # 3. Top Assets / Market Scan
+    if any(k in q for k in ["welchen coin", "welche aktie", "was kaufen", "kaufempfehlung", "top", "opportunität", "bestes signal", "markt"]):
         top_list = get_top_assets(3)
         picks = top_list.get("assets", []) if isinstance(top_list, dict) else []
         pick_text = ""
         for i, p in enumerate(picks[:3]):
             sign = "+" if p.get("change24h", 0) >= 0 else ""
-            pick_text += f"• **#{i+1} {p.get('shortSymbol', 'Coin')}**: {curr_symbol}{p.get('price', 0):,.2f} ({sign}{p.get('change24h', 0):.2f}% 24h) — Signal: **{p.get('signal', 'KAUFEN')}** nahe {p.get('nearestLevel', 'Support')}\n"
-        
+            pick_text += f"• **#{i+1} {p.get('shortSymbol', 'Asset')}**: ${p.get('price', 0):,.2f} ({sign}{p.get('change24h', 0):.2f}% 24h) — Status: **{p.get('signal', 'BEOBACHTEN')}** ({p.get('nearestLevel', 'Fib-Zone')})\n"
         return {
-            "title": "Aktuelle Kauf-Empfehlungen des Tages",
+            "title": "Aktuelle Markt-Impulse & Signale",
             "reply": (
-                "Basierend auf dem tagesaktuellen Multi-Faktor-Scan (Trend, Fibonacci Golden Pocket, Onchain-Akkumulation und geringes Unlock-Risiko) sind dies die stärksten Opportunitäten:\n\n"
-                + (pick_text if pick_text else "• **Bitcoin (BTC)**: Starkes Kaufsignal im 61.8% Golden Pocket bei institutioneller Wal-Akkumulation.\n• **Solana (SOL)**: Hohes relatives Momentum mit Ausbruchspotenzial.\n• **Injective (INJ)**: Attraktiver Cashflow mit 16.42% APR Staking-Rendite.\n") +
-                "\n**Empfehlung:** Klicken Sie unten auf einen Coin, um sofort das verbindliche Einstiegs- und Stop-Loss-Setup im Cockpit zu laden."
-            ),
+                "Auswertung der aktuell verfügbaren Live-Feeds und Fibonacci-Konfluenz:\n\n"
+                + (pick_text or "• Laden Sie die Live-Kurse im Bereich **Märkte**, um aktuelle Signale zu vergleichen.\n") +
+                "\nHinweis: Nutzen Sie zusätzlich den Aktien-, Index- und Rohstoff-Filter unter **Märkte**."
+            ) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
             "actions": [
-                {"label": "Bitcoin (BTC) Setup laden", "action": "select_asset", "target": "BTCUSDT"},
-                {"label": "Solana (SOL) Setup laden", "action": "select_asset", "target": "SOLUSDT"},
-                {"label": "Injective (INJ) Staking prüfen", "action": "select_asset", "target": "INJUSDT"}
+                {"label": "Märkte öffnen", "action": "navigate", "target": "markets"},
+                {"label": "Signale ansehen", "action": "navigate", "target": "signals"}
             ]
         }
 
-    # 3. Stop-Loss & Risk Management
-    if any(k in q for k in ["stop loss", "stop-loss", "risiko", "absicherung", "kapitalschutz", "verlust"]):
+    # 4. Stop-Loss & Risk Management
+    if any(k in q for k in ["stop loss", "stop-loss", "crv", "kapitalschutz", "verlust", "risiko"]):
+        sl_info = f" für **{short_sym}**" if short_sym else ""
+        detail = f"\n• Aktuelles Signal-Setup{sl_info}: **{live_sig or 'ANALYSE'}** | Konfidenz: **{live_conf or '—'}%** | CRV: **1 : {live_crv or '—'}**" if live_sig else ""
         return {
-            "title": "Wie schützt Sie der Stop-Loss vor Verlusten?",
+            "title": f"Risikokontrolle & Stop-Loss{sl_info}",
             "reply": (
-                "Der **Stop-Loss** ist Ihr wichtigstes Werkzeug, um an den Krypto-Märkten dauerhaft profitabel zu sein:\n\n"
-                "• **Automatischer Notausstieg:** Fällt der Kurs wider Erwarten unter das mathematische Fibonacci-Support-Level (z. B. unter 61.8%), wird die Position automatisch geschlossen.\n"
-                "• **Geringer Verlust statt Totalverlust:** Bei einer Investition von 1.000 € riskieren Sie typischerweise nur ca. **-15 € bis -25 € (-1.5% bis -2.5%)**.\n"
-                "• **Asymmetrisches Chance-Risiko-Verhältnis (CRV):** Weil das Gewinnziel bei +5% bis +11% liegt, stehen 1 € Risiko mindestens **3,40 € Gewinnpotenzial** gegenüber (CRV 1 : 3.4). Selbst wenn nur jeder zweite Trade aufgeht, wächst Ihr Portfolio kontinuierlich!"
-            ),
+                "Eine strukturierte Stop-Loss-Regel begrenzt einzelne Rückschläge vor dem Eintritt:\n\n"
+                "• **Fibonacci-Stop:** Unterhalb der maßgeblichen 61,8%- oder Swing-Low-Unterstützung platzieren.\n"
+                "• **Portfolio-Schutzgrenze:** Konfigurierbar in den **Einstellungen** (Standard: 12% Max-Drawdown)."
+                + detail
+            ) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
             "actions": [
-                {"label": "Stop-Loss im Cockpit ansehen", "action": "scroll", "target": "step2Entscheidung"},
-                {"label": "Im Investitions-Rechner berechnen", "action": "scroll", "target": "copilotCheckerCard"}
+                {"label": "Portfolio-Stops prüfen", "action": "navigate", "target": "portfolio"},
+                {"label": "Risikoregeln in Einstellungen", "action": "navigate", "target": "settings"}
             ]
         }
 
-    # 4. Investment Size & Allocation (e.g. 500, 1000 Euro)
-    if any(k in q for k in ["1000", "500", "250", "2500", "5000", "wie viel investieren", "wieviel", "betrag", "summe", "tranche"]):
+    # 5. Fibonacci / Technical Indicators
+    if any(k in q for k in ["golden pocket", "fibonacci", "61.8", "rsi", "macd", "retracement", "extension"]):
+        rsi_note = f" Aktueller RSI(14) für **{short_sym}**: **{live_rsi}** | Zone: **{live_fib or 'wird berechnet'}**." if live_rsi is not None else ""
         return {
-            "title": "Taktische Kauf-Empfehlung für Ihr Kapital",
+            "title": "Fibonacci- & Indikator-Methodik",
             "reply": (
-                "Wenn Sie heute Kapital (z. B. **500 € oder 1.000 €**) anlegen möchten, empfiehlt die Trading-Mathematik die **2-Tranchen-Taktik**:\n\n"
-                "1. **Tranche 1 (50% sofort):** Steigen Sie mit der Hälfte Ihres geplanten Betrags direkt zum aktuellen Kurs ein, um einen plötzlichen Ausbruch nach oben nicht zu verpassen.\n"
-                "2. **Tranche 2 (50% als Limit-Kauf):** Platzieren Sie die zweite Hälfte als Limit-Kauforder genau an der nächsten Fibonacci-Unterstützung (38.2% oder 61.8%), um von einem Rücksetzer mit Rabatt zu profitieren.\n"
-                "3. **Absichern:** Setzen Sie den Stop-Loss für die gesamte Position direkt unter das Tief. So ist Ihr Gesamtrisiko strikt auf ca. 1.5% begrenzt.\n\n"
-                "Tragen Sie Ihren Betrag im **Investitions-Rechner** ein, um die exakten Beträge für jede Tranche zu sehen!"
-            ),
+                "Falcon Cash kombiniert klassische Fibonacci-Retracements (38,2%, 50,0%, **61,8% Golden Pocket**) mit RSI(14) und MACD-Momentum."
+                + rsi_note +
+                "\n\nUnter **Signale -> Eigenes Signal erstellen** können Sie eigene Regeln für RSI, Fibonacci-Level, MACD und Sentiment definieren."
+            ) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
             "actions": [
-                {"label": "Zum Investitions-Rechner springen", "action": "scroll", "target": "copilotCheckerCard"},
-                {"label": "Aktuelles Kauf-Setup prüfen", "action": "scroll", "target": "step2Entscheidung"}
+                {"label": "Zur Research-Methodik", "action": "navigate", "target": "research"},
+                {"label": "Eigenes Signal erstellen", "action": "navigate", "target": "signals"}
             ]
         }
 
-    # 5. Fibonacci & Golden Pocket (61.8%)
-    if any(k in q for k in ["golden pocket", "fibonacci", "61.8", "retracement", "support", "extension"]):
+    # 6. Asset-specific analysis (supports Crypto, Stocks, Indices, Commodities!)
+    target_asset = asset or "BTCUSDT"
+    for candidate_group in ("crypto", "stocks", "indices", "commodities"):
+        for item in ASSETS.get(candidate_group, []):
+            sym = item.get("symbol", "")
+            base = item.get("base", sym).lower()
+            name_low = item.get("name", "").lower()
+            if sym.lower() in q or (len(base) >= 3 and base in q) or (len(name_low) >= 4 and name_low in q):
+                target_asset = sym
+                break
+
+    if is_non_crypto_symbol(target_asset):
+        meta = get_stock_meta(target_asset)
+        q_data = get_stock_quote(target_asset)
+        price_str = q_data.get("lastPrice", "n.v.") if q_data else "n.v."
+        chg_str = q_data.get("priceChangePercent", "0.00") if q_data else "0.00"
         return {
-            "title": "Was bedeutet das 61.8% Golden Pocket?",
+            "title": f"Markteinschätzung: {meta.get('display', target_asset)}",
             "reply": (
-                "Die **Fibonacci-Zahlen** beschreiben fundamentale Wachstumsmuster der Natur und bilden das Rückgrat institutioneller Krypto-Trading-Algorithmen:\n\n"
-                "• **Das 61.8% Retracement (Golden Pocket):** Nach einer Aufwärtsbewegung korrigiert der Kurs häufig um exakt 61.8% der vorherigen Spanne. Institutionelle Market-Maker und Großbanken platzieren genau hier ihre Kauforders.\n"
-                "• **38.2% & 50.0% Support:** Kleinere Konsolidierungszonen in starken Bullenmärkten.\n"
-                "• **127.2% & 161.8% Extension:** Das sind die mathematischen Kursziele für den Gewinnausstieg (Take-Profit) nach einem erfolgreichen Rebound.\n\n"
-                "Auf unserem Chart (Schritt 3) ist das **Golden Pocket gold leuchtend hervorgehoben**, damit Sie die optimale Kaufzone sofort erkennen."
-            ),
+                f"**{meta.get('name', target_asset)} ({target_asset})** — Kategorie: {meta.get('sector', 'Multi-Asset')}\n\n"
+                f"• **Letzter Kurs:** {price_str} {meta.get('currency', 'USD')} ({chg_str}%)\n"
+                f"• **Quelle / Handelsplatz:** {q_data.get('delayNotice', 'Yahoo Finance Live-Feed') if q_data else 'Momentan kein Live-Abruf'}\n\n"
+                "Sie können dieses Asset in **Märkte** zur Watchlist hinzufügen, im **Signal-Builder** überwachen oder im **Portfolio** mit Stop-Loss führen."
+            ) + disclaimer,
+            "source": "Falcon Assistant Live-Engine",
             "actions": [
-                {"label": "Zum Chart & Golden Pocket springen", "action": "scroll", "target": "step3Chart"}
+                {"label": f"{target_asset} in Märkten ansehen", "action": "navigate", "target": "markets"},
+                {"label": "Signal-Regel erstellen", "action": "navigate", "target": "signals"}
             ]
         }
 
-    # 6. Due Diligence Score & Token Unlocks
-    if any(k in q for k in ["due diligence", "dd score", "unlock", "vesting", "transparenz", "sicherheit"]):
-        return {
-            "title": "Warum Sie vor dem Kauf immer den Sicherheits-Check prüfen sollten",
-            "reply": (
-                "Selbst das beste Chart-Signal scheitert, wenn das Projekt fundamental faul ist. Der **Blockworks Sicherheits-Check (Schritt 4)** schützt Sie vor zwei großen Gefahren:\n\n"
-                "1. **90-Tage Token Unlocks:**\n"
-                "Wenn Frühinvestoren oder das Projekt-Team Millionen neuer Tokens freigeschaltet bekommen, werden diese oft auf den Markt geworfen, was zu Kursabstürzen führt. Unser Kalender warnt Sie vor solchen Ereignissen.\n\n"
-                "2. **Due-Diligence-Score (0–100):**\n"
-                "Bewertet Offenlegungspflichten, Governance-Dezentralisierung und Datenfrische. Ein Score von **>80 (Excellent)** bedeutet institutionelle Transparenz.\n\n"
-                "3. **Onchain-Netflow:**\n"
-                "Werden mehr Coins von Börsen auf private Wallets abgezogen als eingezahlt? Negativer Netflow bedeutet **Akkumulation durch Wale** (starkes Bullish-Signal)!"
-            ),
-            "actions": [
-                {"label": "Zum Sicherheits-Check (Schritt 4)", "action": "scroll", "target": "step4Fundamentals"}
-            ]
-        }
-
-    # 7. Specific coin question (e.g. Solana, Bitcoin, Ethereum, Injective)
-    target_coin = "BTCUSDT"
-    if "sol" in q or "solana" in q: target_coin = "SOLUSDT"
-    elif "eth" in q or "ethereum" in q: target_coin = "ETHUSDT"
-    elif "inj" in q or "injective" in q: target_coin = "INJUSDT"
-    elif "sui" in q: target_coin = "SUIUSDT"
-    elif "xrp" in q or "ripple" in q: target_coin = "XRPUSDT"
-    elif "link" in q or "chainlink" in q: target_coin = "LINKUSDT"
-    
-    analysis = explain_signal_ai(target_coin)
-    coin_short = _clean_short_symbol(target_coin)
+    analysis = explain_signal_ai(target_asset)
+    coin_short = _clean_short_symbol(target_asset)
+    sig_line = ""
+    if str(target_asset).upper() == str(asset).upper() and live_price is not None:
+        sig_line = f"• **Live-Engine ({coin_short}):** {curr_symbol}{float(live_price):,.2f} | Signal: **{live_sig or 'NEUTRAL'}** | Konfidenz: **{live_conf or '—'}%** | RSI: **{live_rsi or '—'}**\n"
     return {
         "title": f"Live-Analyse für {coin_short}",
         "reply": (
-            f"**Hier ist die aktuelle Auswertung für {coin_short}:**\n\n"
+            f"**Aktuelle Auswertung für {coin_short}:**\n\n"
+            + sig_line +
             f"• **Marktlage:** {analysis.get('structured', {}).get('why', 'Trend und Fibonacci-Support aktiv.')}\n"
-            f"• **Größtes Risiko:** {analysis.get('structured', {}).get('risk', 'Auf Stop-Loss Absicherung achten.')}\n"
-            f"• **Zu beobachtende Bestätigung:** {analysis.get('structured', {}).get('confirmation', 'RSI-Momentum und Wal-Transaktionen.')}\n\n"
-            f"Möchten Sie das vollständige Trade-Setup mit berechneten Preismarken für {coin_short} im Cockpit öffnen?"
-        ),
+            f"• **Risikohinweis:** {analysis.get('structured', {}).get('risk', 'Auf Stop-Loss-Absicherung achten.')}\n"
+            f"• **Bestätigungssignal:** {analysis.get('structured', {}).get('confirmation', 'RSI-Momentum und Orderflow.')}"
+        ) + disclaimer,
+        "source": "Falcon Assistant Live-Engine",
         "actions": [
-            {"label": f"{coin_short} im Entscheidungs-Cockpit laden", "action": "select_asset", "target": target_coin},
-            {"label": "Zum Chart springen", "action": "scroll", "target": "step3Chart"}
+            {"label": f"{coin_short} im Detail", "action": "select_asset", "target": target_asset},
+            {"label": "Signale öffnen", "action": "navigate", "target": "signals"}
         ]
     }
 
