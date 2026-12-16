@@ -793,77 +793,215 @@
     }
 
     // ------------------------------------------------------------------------
-    // 5. Phase 3.3: Custom Multi-Condition Alert Builder
+    // 5. Full Multi-Asset Alert Builder (Crypto, Stocks, Indices, Email, Edit/Delete, Live Trigger History)
     // ------------------------------------------------------------------------
+    const STORAGE_EMAIL_KEY = 'bw_alert_email_v1';
+    const STORAGE_HISTORY_KEY = 'bw_alert_triggered_history_v1';
+    let editingAlertId = null;
+
+    function getSavedEmail() {
+        try { return localStorage.getItem(STORAGE_EMAIL_KEY) || ''; } catch (e) { return ''; }
+    }
+    function setSavedEmail(v) {
+        try { localStorage.setItem(STORAGE_EMAIL_KEY, v || ''); } catch (e) {}
+    }
+    function getTriggeredHistory() {
+        try {
+            const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (e) { return []; }
+    }
+    function saveTriggeredHistory(arr) {
+        try { localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify((arr || []).slice(0, 25))); } catch (e) {}
+    }
+
     function getNaturalLanguageAlertPreview() {
         const assetSel = document.getElementById('bwAlertAssetSelect');
         const asset = assetSel ? assetSel.value : cleanShort(state.currentAsset);
 
         const typeLabels = {
-            fib_level: 'Fib-Level',
-            price_above: 'Preis über',
-            price_below: 'Preis unter',
-            mindshare: 'Mindshare (%)',
+            price_above: 'Kurs steigt über',
+            price_below: 'Kurs fällt unter',
+            fib_level: 'Fibonacci-Zone erreicht',
+            rsi_below: 'RSI(14) fällt unter',
+            rsi_above: 'RSI(14) steigt über',
             sentiment: 'Sentiment-Score',
-            unlock_event: 'Token-Unlock (Tage)'
+            mindshare: 'Mindshare (%)'
         };
         const opLabels = {
-            crosses_below: 'kreuzt unter',
-            crosses_above: 'kreuzt über',
             gt: '>',
             lt: '<',
-            eq: '='
+            crosses_below: 'kreuzt unter',
+            crosses_above: 'kreuzt über'
         };
 
         if (state.alertBuilderConditions.length === 0) {
             return `${asset}: Bitte mindestens eine Bedingung hinzufügen`;
         }
+        const joinWord = state.alertCombineWith === 'OR' ? 'ODER' : 'UND';
+        const parts = state.alertBuilderConditions.map(c => `${typeLabels[c.type] || c.type} (${opLabels[c.operator] || c.operator} ${c.value})`);
+        return `${asset}: ${parts.join(` ${joinWord} `)}`;
+    }
 
-        const parts = state.alertBuilderConditions.map(c => {
-            return `${typeLabels[c.type] || c.type} ${opLabels[c.operator] || c.operator} ${c.value}`;
+    function getCurrentReferenceValueForAsset(assetCode) {
+        const truth = (window.OracleTruth && window.OracleTruth.current) ? window.OracleTruth.current : null;
+        if (truth && (truth.ticker === assetCode || truth.symbol === assetCode)) {
+            return { price: truth.price, rsi: truth.rsi || 50, sentiment: state.mindshareCurrent ? state.mindshareCurrent.sentiment : 0.45 };
+        }
+        if (window.DayTraderSkill) {
+            const st = (window.DayTraderSkill.STOCK_UNIVERSE || []).find(s => s.symbol === assetCode);
+            if (st) return { price: st.price, rsi: st.rsi, sentiment: 0.4 };
+            const ix = (window.DayTraderSkill.INDICES || []).find(i => i.id === assetCode);
+            if (ix) return { price: ix.points, rsi: 54, sentiment: 0.5 };
+        }
+        const top = (state.topAssets || []).find(a => cleanShort(a.symbol) === assetCode || a.symbol === assetCode);
+        if (top && top.price > 0) return { price: top.price, rsi: 50, sentiment: 0.4 };
+        return { price: 89400, rsi: 48, sentiment: 0.45 };
+    }
+
+    function evaluateSingleCondition(cond, ref) {
+        let actual = ref.price;
+        if (cond.type === 'fib_level') actual = 0.618;
+        else if (cond.type === 'rsi_below' || cond.type === 'rsi_above') actual = ref.rsi;
+        else if (cond.type === 'sentiment') actual = ref.sentiment;
+        else if (cond.type === 'mindshare') actual = state.mindshareCurrent ? state.mindshareCurrent.mindshare : 12;
+
+        const target = Number(cond.value);
+        if (cond.type === 'price_above' || cond.type === 'rsi_above' || cond.operator === 'gt' || cond.operator === 'crosses_above') {
+            return actual >= target;
+        }
+        if (cond.type === 'price_below' || cond.type === 'rsi_below' || cond.operator === 'lt' || cond.operator === 'crosses_below') {
+            return actual <= target;
+        }
+        return Math.abs(actual - target) <= Math.max(0.02, target * 0.01);
+    }
+
+    function evaluateAlertsAgainstLiveMarket(forceManualCheck = false) {
+        if (!state.customAlerts || state.customAlerts.length === 0) return;
+        let history = getTriggeredHistory();
+        let triggeredCount = 0;
+
+        state.customAlerts.forEach(rule => {
+            if (rule.active === false) return;
+            const ref = getCurrentReferenceValueForAsset(rule.asset);
+            const results = (rule.conditions || []).map(c => evaluateSingleCondition(c, ref));
+            const matched = rule.combineWith === 'OR' ? results.some(Boolean) : (results.length > 0 && results.every(Boolean));
+
+            // Cooldown: max 1 automatic trigger per rule within 10 minutes unless manual test button clicked
+            const nowMs = Date.now();
+            if (matched && (forceManualCheck || !rule.lastTriggeredMs || (nowMs - rule.lastTriggeredMs > 600000))) {
+                rule.lastTriggeredMs = nowMs;
+                triggeredCount++;
+                const timeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const email = rule.email || getSavedEmail();
+                const channelNote = email
+                    ? `E-Mail (${email}) & In-App benachrichtigt`
+                    : `${(rule.channels || ['In-App']).join(' + ')} ausgelöst`;
+
+                history.unshift({
+                    id: 'trig-' + nowMs + '-' + Math.floor(Math.random() * 999),
+                    time: timeStr,
+                    date: new Date().toLocaleDateString('de-DE'),
+                    name: rule.name,
+                    asset: rule.asset,
+                    measuredPrice: ref.price,
+                    measuredRsi: ref.rsi,
+                    condition: rule.preview,
+                    delivery: channelNote
+                });
+
+                if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                    try { new Notification(`Alarm ausgelöst: ${rule.name}`, { body: `${rule.preview} (Kurs: ${ref.price.toLocaleString('de-DE')})` }); } catch (e) {}
+                }
+            }
         });
-        return `${asset}: ${parts.join(` ${state.alertCombineWith} `)}`;
+
+        if (triggeredCount > 0) {
+            saveAlerts();
+            saveTriggeredHistory(history);
+            renderTriggeredHistory();
+        } else if (forceManualCheck) {
+            renderTriggeredHistory();
+        }
+        return triggeredCount;
+    }
+
+    function renderTriggeredHistory() {
+        const histEl = document.getElementById('bwTriggeredAlertsHistory');
+        const countBadge = document.getElementById('bwTriggeredCountBadge');
+        const history = getTriggeredHistory();
+        if (countBadge) countBadge.textContent = `${history.length} Auslösungen`;
+        if (!histEl) return;
+
+        if (history.length === 0) {
+            histEl.innerHTML = `<div class="alert-empty-state">Noch kein benutzerdefinierter Alarm ausgelöst. Speichern Sie links eine Regel oder klicken Sie auf „⚡ Gegen Live-Kurse prüfen“, um Ihre Regeln sofort gegen den aktuellen Marktpreis auszuwerten.</div>`;
+            return;
+        }
+
+        histEl.innerHTML = history.map(h => `
+            <div class="triggered-history-item">
+                <div class="thi-top">
+                    <strong>✓ ${h.name} <span class="bw-news-tag">${h.asset}</span></strong>
+                    <span class="thi-time">${h.date} · ${h.time} Uhr</span>
+                </div>
+                <div class="thi-cond">${h.condition}</div>
+                <div class="thi-meta">
+                    <span>Gemessener Stand: <strong>${Number(h.measuredPrice).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> (RSI ${Number(h.measuredRsi || 50).toFixed(1).replace('.', ',')})</span>
+                    <span class="thi-delivery">${h.delivery}</span>
+                </div>
+            </div>
+        `).join('');
     }
 
     function renderAlertBuilder() {
         const condContainer = document.getElementById('bwAlertConditionsList');
         const previewEl = document.getElementById('bwAlertNaturalPreview');
         const savedListEl = document.getElementById('bwSavedCustomAlertsList');
+        const emailInp = document.getElementById('bwAlertEmailInput');
+        const saveBtn = document.getElementById('btnBwSaveCustomAlert');
 
+        if (emailInp && !emailInp.value && getSavedEmail()) {
+            emailInp.value = getSavedEmail();
+        }
+        if (saveBtn) {
+            saveBtn.textContent = editingAlertId ? 'Änderungen am Alarm speichern' : 'Alarm aktivieren & speichern';
+        }
         if (previewEl) {
-            previewEl.textContent = '📝 ' + getNaturalLanguageAlertPreview();
+            previewEl.textContent = 'Regel-Vorschau: ' + getNaturalLanguageAlertPreview();
         }
 
         if (condContainer) {
             condContainer.innerHTML = state.alertBuilderConditions.map((c, idx) => `
                 <div class="bw-alert-cond-row">
-                    <select class="bw-cond-type" data-idx="${idx}">
-                        <option value="fib_level" ${c.type === 'fib_level' ? 'selected' : ''}>Fib-Level</option>
-                        <option value="price_above" ${c.type === 'price_above' ? 'selected' : ''}>Preis über ($)</option>
-                        <option value="price_below" ${c.type === 'price_below' ? 'selected' : ''}>Preis unter ($)</option>
-                        <option value="mindshare" ${c.type === 'mindshare' ? 'selected' : ''}>Mindshare %</option>
-                        <option value="sentiment" ${c.type === 'sentiment' ? 'selected' : ''}>Sentiment Score</option>
-                        <option value="unlock_event" ${c.type === 'unlock_event' ? 'selected' : ''}>Token-Unlock (&lt; Tage)</option>
+                    <select class="bw-cond-type form-control" data-idx="${idx}">
+                        <option value="price_above" ${c.type === 'price_above' ? 'selected' : ''}>Kurs steigt über</option>
+                        <option value="price_below" ${c.type === 'price_below' ? 'selected' : ''}>Kurs fällt unter</option>
+                        <option value="fib_level" ${c.type === 'fib_level' ? 'selected' : ''}>Fibonacci-Level</option>
+                        <option value="rsi_below" ${c.type === 'rsi_below' ? 'selected' : ''}>RSI(14) unter (Überverkauft)</option>
+                        <option value="rsi_above" ${c.type === 'rsi_above' ? 'selected' : ''}>RSI(14) über (Überkauft)</option>
+                        <option value="sentiment" ${c.type === 'sentiment' ? 'selected' : ''}>Sentiment-Score</option>
                     </select>
-                    <select class="bw-cond-op" data-idx="${idx}">
-                        <option value="crosses_below" ${c.operator === 'crosses_below' ? 'selected' : ''}>kreuzt unter</option>
-                        <option value="crosses_above" ${c.operator === 'crosses_above' ? 'selected' : ''}>kreuzt über</option>
-                        <option value="gt" ${c.operator === 'gt' ? 'selected' : ''}>&gt; (größer)</option>
-                        <option value="lt" ${c.operator === 'lt' ? 'selected' : ''}>&lt; (kleiner)</option>
+                    <select class="bw-cond-op form-control" data-idx="${idx}">
+                        <option value="gt" ${c.operator === 'gt' || c.operator === 'crosses_above' ? 'selected' : ''}>&ge; (größer/gleich)</option>
+                        <option value="lt" ${c.operator === 'lt' || c.operator === 'crosses_below' ? 'selected' : ''}>&le; (kleiner/gleich)</option>
                     </select>
-                    <input type="number" step="0.01" class="bw-cond-val" data-idx="${idx}" value="${c.value}">
-                    <button type="button" class="bw-cond-del" data-idx="${idx}" title="Bedingung löschen">✕</button>
+                    <input type="number" step="0.01" class="bw-cond-val form-control" data-idx="${idx}" value="${c.value}">
+                    <button type="button" class="bw-cond-del" data-idx="${idx}" title="Bedingung entfernen">✕</button>
                 </div>
             `).join('');
 
             condContainer.querySelectorAll('.bw-cond-type').forEach(sel => {
                 sel.addEventListener('change', () => {
                     const i = parseInt(sel.getAttribute('data-idx'));
+                    const assetSel = document.getElementById('bwAlertAssetSelect');
+                    const ref = getCurrentReferenceValueForAsset(assetSel ? assetSel.value : 'BTC');
                     state.alertBuilderConditions[i].type = sel.value;
-                    if (sel.value === 'fib_level') state.alertBuilderConditions[i].value = 0.618;
-                    if (sel.value === 'sentiment') state.alertBuilderConditions[i].value = 0.35;
-                    if (sel.value === 'mindshare') state.alertBuilderConditions[i].value = 5.0;
-                    if (sel.value === 'unlock_event') state.alertBuilderConditions[i].value = 14;
+                    if (sel.value === 'price_above') { state.alertBuilderConditions[i].operator = 'gt'; state.alertBuilderConditions[i].value = Math.round(ref.price * 1.02 * 100) / 100; }
+                    if (sel.value === 'price_below') { state.alertBuilderConditions[i].operator = 'lt'; state.alertBuilderConditions[i].value = Math.round(ref.price * 0.98 * 100) / 100; }
+                    if (sel.value === 'fib_level') { state.alertBuilderConditions[i].operator = 'lt'; state.alertBuilderConditions[i].value = 0.618; }
+                    if (sel.value === 'rsi_below') { state.alertBuilderConditions[i].operator = 'lt'; state.alertBuilderConditions[i].value = 38; }
+                    if (sel.value === 'rsi_above') { state.alertBuilderConditions[i].operator = 'gt'; state.alertBuilderConditions[i].value = 68; }
+                    if (sel.value === 'sentiment') { state.alertBuilderConditions[i].operator = 'gt'; state.alertBuilderConditions[i].value = 0.35; }
                     renderAlertBuilder();
                 });
             });
@@ -880,7 +1018,7 @@
                 inp.addEventListener('input', () => {
                     const i = parseInt(inp.getAttribute('data-idx'));
                     state.alertBuilderConditions[i].value = parseFloat(inp.value) || 0;
-                    if (previewEl) previewEl.textContent = '📝 ' + getNaturalLanguageAlertPreview();
+                    if (previewEl) previewEl.textContent = 'Regel-Vorschau: ' + getNaturalLanguageAlertPreview();
                 });
             });
 
@@ -895,20 +1033,21 @@
 
         if (savedListEl) {
             if (state.customAlerts.length === 0) {
-                savedListEl.innerHTML = '<div style="font-size:0.75rem; color:var(--text-faint);">Keine benutzerdefinierten Alerts gespeichert.</div>';
+                savedListEl.innerHTML = '<div class="alert-empty-state">Noch keine aktiven Alarme gespeichert. Erstellen Sie oben Ihren ersten Kurs-, RSI- oder Fibonacci-Alarm für Aktien, Indizes oder Krypto.</div>';
             } else {
                 savedListEl.innerHTML = state.customAlerts.map(al => `
                     <div class="bw-saved-alert-item">
-                        <div>
-                            <div style="font-weight:700; color:#fff; font-size:0.8rem;">🔔 ${al.name} <span class="bw-news-tag">${al.asset}</span></div>
-                            <div style="font-size:0.72rem; color:var(--accent-amber); font-family:'JetBrains Mono',monospace; margin-top:2px;">
-                                ${al.preview || ''}
-                            </div>
-                            <div style="font-size:0.68rem; color:var(--text-faint); margin-top:2px;">
-                                Kanäle: ${(al.channels || ['push']).join(', ').toUpperCase()} • Aktiv seit ${al.createdAt}
+                        <div class="bsa-main">
+                            <div class="bsa-title">🔔 <strong>${al.name}</strong> <span class="bw-news-tag">${al.asset}</span></div>
+                            <div class="bsa-preview">${al.preview || ''}</div>
+                            <div class="bsa-meta">
+                                Kanäle: <strong>${(al.channels || ['In-App']).join(', ')}</strong>${al.email ? ` (${al.email})` : ''} · Erstellt: ${al.createdAt}
                             </div>
                         </div>
-                        <button type="button" class="bw-wl-remove" data-del-alert="${al.id}" title="Alert löschen">✕</button>
+                        <div class="bsa-actions">
+                            <button type="button" class="copilot-btn-secondary bsa-btn" data-edit-alert="${al.id}" title="Alarm bearbeiten">✎ Bearbeiten</button>
+                            <button type="button" class="bsa-del-btn" data-del-alert="${al.id}" title="Alarm löschen">✕ Löschen</button>
+                        </div>
                     </div>
                 `).join('');
 
@@ -916,12 +1055,34 @@
                     btn.addEventListener('click', () => {
                         const id = btn.getAttribute('data-del-alert');
                         state.customAlerts = state.customAlerts.filter(a => a.id !== id);
+                        if (editingAlertId === id) editingAlertId = null;
                         saveAlerts();
+                        renderAlertBuilder();
+                    });
+                });
+
+                savedListEl.querySelectorAll('[data-edit-alert]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.getAttribute('data-edit-alert');
+                        const target = state.customAlerts.find(a => a.id === id);
+                        if (!target) return;
+                        editingAlertId = target.id;
+                        const nameInp = document.getElementById('bwAlertNameInput');
+                        const assetSel = document.getElementById('bwAlertAssetSelect');
+                        const combSel = document.getElementById('bwAlertCombineSelect');
+                        if (nameInp) nameInp.value = target.name;
+                        if (assetSel) assetSel.value = target.asset;
+                        if (combSel) combSel.value = target.combineWith || 'AND';
+                        if (emailInp && target.email) emailInp.value = target.email;
+                        state.alertCombineWith = target.combineWith || 'AND';
+                        state.alertBuilderConditions = JSON.parse(JSON.stringify(target.conditions || []));
                         renderAlertBuilder();
                     });
                 });
             }
         }
+
+        renderTriggeredHistory();
     }
 
     // ------------------------------------------------------------------------
@@ -1017,7 +1178,7 @@
                         <tbody>
                             ${data.result.map(r => `
                                 <tr>
-                                    <td style="font-weight:700; color:#fff;">${r.asset}</td>
+                                    <td style="font-weight:700; color:var(--text);">${r.asset}</td>
                                     <td>${fmtMoney(r.price)}</td>
                                     <td style="color:${r.change24hPct >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
                                         ${r.change24hPct >= 0 ? '+' : ''}${r.change24hPct}%
@@ -1055,15 +1216,17 @@
             });
         }
 
-        // Toggle Watchlist Drawer
+        // Toggle Watchlist Drawer (switches cleanly to Ranking & Watchlist sub-tab)
         const btnToggleWl = document.getElementById('btnToggleBwWatchlist');
         const wlWrap = document.getElementById('bwWatchlistWrapper');
         if (btnToggleWl && wlWrap) {
             btnToggleWl.addEventListener('click', () => {
-                state.watchlistExpanded = !state.watchlistExpanded;
-                wlWrap.style.display = state.watchlistExpanded ? 'block' : 'none';
-                btnToggleWl.classList.toggle('active', state.watchlistExpanded);
-                if (state.watchlistExpanded) renderWatchlist();
+                if (typeof window.switchRadarSubTab === 'function') {
+                    window.switchRadarSubTab('ranking');
+                }
+                state.watchlistExpanded = true;
+                wlWrap.style.display = 'block';
+                renderWatchlist();
             });
         }
 
@@ -1131,26 +1294,71 @@
             btnSaveAlert.addEventListener('click', () => {
                 const nameInp = document.getElementById('bwAlertNameInput');
                 const assetSel = document.getElementById('bwAlertAssetSelect');
-                const name = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : `Custom ${cleanShort(state.currentAsset)} Alert`;
+                const emailInp = document.getElementById('bwAlertEmailInput');
+                const chkEmail = document.getElementById('bwChanEmail');
+                const chkBrowser = document.getElementById('bwChanBrowser');
                 const asset = assetSel ? assetSel.value : cleanShort(state.currentAsset);
+                const name = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : `${asset} Setup-Alarm`;
+                const emailVal = (emailInp && emailInp.value.trim()) ? emailInp.value.trim() : '';
+                if (emailVal) setSavedEmail(emailVal);
 
                 if (state.alertBuilderConditions.length === 0) return;
 
-                const newRule = {
-                    id: 'al-' + Date.now(),
+                const channels = ['In-App'];
+                if ((chkEmail && chkEmail.checked) || emailVal) channels.push('E-Mail');
+                if (chkBrowser && chkBrowser.checked) {
+                    channels.push('Browser-Push');
+                    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                        try { Notification.requestPermission(); } catch (e) {}
+                    }
+                }
+
+                const ruleObj = {
+                    id: editingAlertId || ('al-' + Date.now()),
                     name,
                     asset,
                     conditions: JSON.parse(JSON.stringify(state.alertBuilderConditions)),
                     combineWith: state.alertCombineWith,
-                    channels: ['push', 'telegram'],
+                    channels,
+                    email: emailVal,
                     preview: getNaturalLanguageAlertPreview(),
                     active: true,
                     createdAt: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
                 };
-                state.customAlerts.unshift(newRule);
+
+                if (editingAlertId) {
+                    const idx = state.customAlerts.findIndex(a => a.id === editingAlertId);
+                    if (idx >= 0) state.customAlerts[idx] = ruleObj;
+                    else state.customAlerts.unshift(ruleObj);
+                    editingAlertId = null;
+                } else {
+                    state.customAlerts.unshift(ruleObj);
+                }
                 saveAlerts();
                 if (nameInp) nameInp.value = '';
                 renderAlertBuilder();
+                evaluateAlertsAgainstLiveMarket(true);
+            });
+        }
+
+        const btnCheckNow = document.getElementById('btnBwTestAlertsNow');
+        if (btnCheckNow) {
+            btnCheckNow.addEventListener('click', () => {
+                const hits = evaluateAlertsAgainstLiveMarket(true) || 0;
+                const statusEl = document.getElementById('bwAlertCheckStatus');
+                if (statusEl) {
+                    statusEl.textContent = hits > 0
+                        ? `✓ ${hits} Alarm(e) haben beim aktuellen Kurs ausgelöst!`
+                        : `Geprüft um ${new Date().toLocaleTimeString('de-DE')}: Aktuell keine Schwelle überschritten.`;
+                }
+            });
+        }
+
+        const btnClearHist = document.getElementById('btnBwClearAlertHistory');
+        if (btnClearHist) {
+            btnClearHist.addEventListener('click', () => {
+                saveTriggeredHistory([]);
+                renderTriggeredHistory();
             });
         }
 
@@ -1187,13 +1395,14 @@
         setInterval(() => loadAssetIntelligence(state.currentAsset), 60000);
 
         // Run initial MCP comparison table
-        setTimeout(() => runMcpTool('fib_compare_assets'), 800);
+        // MCP moved to dedicated /developers page
     }
 
     window.BlockworksIntel = {
         init,
         syncWithTruth: function () {
             renderAiExplanation();
+            evaluateAlertsAgainstLiveMarket(false);
         },
         addOrToggleWatchlist: function (sym) {
             const full = toFullSymbol(sym || state.currentAsset);

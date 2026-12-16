@@ -446,6 +446,14 @@
         `).join('');
 
         container.innerHTML = `
+            <!-- Kurz-Erklärung der Fachbegriffe (Jargon-Hilfe auf einen Blick) -->
+            <div class="dt-jargon-bar" aria-label="Begriffserklärungen">
+                <span><strong>Kurz erklärt:</strong></span>
+                <span class="dt-jargon-pill" title="Opening Range Breakout: Ausbruch über das Hoch der ersten 15 Handelsminuten"><strong>ORB:</strong> 15-Min.-Eröffnungsausbruch</span>
+                <span class="dt-jargon-pill" title="Performance der Aktie abzüglich ihres Leitindex (z. B. Aktie +3 % minus DAX +0,8 % = +2,2 % echte Stärke)"><strong>Rel. Stärke:</strong> Vorsprung ggü. Leitindex</span>
+                <span class="dt-jargon-pill" title="Gewinnziel als Vielfaches Ihres Stop-Loss-Risikos (2R = doppelter Gewinn im Verhältnis zum Risiko)"><strong>1R / 2R:</strong> Vielfaches des Stop-Risikos</span>
+                <span class="dt-jargon-pill" title="Korrelations-Faktor: Wie stark ein Krypto-Coin typischerweise mit dieser Aktie bzw. dem Tech-Sektor mitschwingt"><strong>Beta (β):</strong> Mitlauf-Stärke zu Krypto</span>
+            </div>
             <!-- 4.4A: Globale Index-Übersicht mit 5-Tage-Sparklines -->
             <div class="dt-index-grid">${indexHtml}</div>
 

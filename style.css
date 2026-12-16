@@ -2437,3 +2437,173 @@ button { cursor: pointer; }
   .dt-heatmap-grid, .dt-fund-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .global-search-wrap { max-width: 100%; order: 3; flex-basis: 100%; }
 }
+
+/* --------------------------------------------------------------------------
+   15. V20.0 UPGRADES: RADAR SUB-TABS, FIRST-CLASS ALERTS, JARGON & STICKY MOBILE TABLES
+   -------------------------------------------------------------------------- */
+.radar-subtabs-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.radar-subtabs-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.radar-subtab-btn {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.radar-subtab-btn.active { background: var(--primary-deep); border-color: var(--primary-deep); color: #ffffff; }
+
+.cockpit-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--primary-deep);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: -8px;
+}
+
+.chart-inline-tf .tf-btn { padding: 4px 10px; font-size: 0.74rem; }
+
+/* Compact OHLC Toggle on Market Overview */
+.market-ov-table.ov-compact-cols th:nth-child(2),
+.market-ov-table.ov-compact-cols th:nth-child(3),
+.market-ov-table.ov-compact-cols th:nth-child(4),
+.market-ov-table.ov-compact-cols td:nth-child(2),
+.market-ov-table.ov-compact-cols td:nth-child(3),
+.market-ov-table.ov-compact-cols td:nth-child(4) {
+  display: none;
+}
+
+/* Beginner-Friendly Jargon Explainer Bar */
+.dt-jargon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+.dt-jargon-pill {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 0.73rem;
+  color: var(--text-soft);
+  cursor: help;
+}
+
+.dt-jargon-pill strong { color: var(--primary-deep); }
+
+/* First-Class Alert Builder (#stepAlarme) */
+.alerts-2col-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: stretch; }
+
+.alert-form-top { display: grid; grid-template-columns: 1.2fr 1.2fr 0.8fr; gap: 10px; margin-bottom: 12px; }
+
+.bw-alert-cond-box { background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px; }
+
+.alert-conds-stack { display: flex; flex-direction: column; gap: 8px; }
+
+.bw-alert-cond-row { display: grid; grid-template-columns: 1.4fr 1fr 0.9fr auto; gap: 8px; align-items: center; }
+
+.bw-cond-del { background: var(--danger-tint); border: 1px solid var(--danger-border); color: var(--danger-text); border-radius: var(--radius-sm); height: 38px; padding: 0 11px; font-weight: 800; }
+
+.alert-channel-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+
+.alert-channel-checks { display: flex; gap: 12px; align-items: center; height: 42px; flex-wrap: wrap; }
+
+.achk { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 700; color: var(--text-soft); cursor: pointer; }
+
+.bw-saved-alert-item {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bsa-title { font-size: 0.84rem; color: var(--text); }
+
+.bsa-preview { font-family: var(--font-mono); font-size: 0.75rem; color: var(--primary-deep); font-weight: 700; margin-top: 3px; }
+
+.bsa-meta { font-size: 0.7rem; color: var(--text-faint); margin-top: 3px; }
+
+.bsa-actions { display: flex; gap: 6px; align-items: center; }
+
+.bsa-btn { padding: 5px 10px; font-size: 0.74rem; }
+
+.bsa-del-btn { background: var(--danger-tint); border: 1px solid var(--danger-border); color: var(--danger-text); border-radius: var(--radius-sm); padding: 5px 10px; font-size: 0.74rem; font-weight: 700; }
+
+.triggered-history-list { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; }
+
+.triggered-history-item {
+  background: var(--success-tint);
+  border: 1px solid var(--success-border);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.thi-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text); }
+
+.thi-time { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-faint); font-weight: 700; }
+
+.thi-cond { font-family: var(--font-mono); font-size: 0.75rem; color: var(--success-text); font-weight: 700; }
+
+.thi-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.72rem; color: var(--text-soft); }
+
+.thi-delivery { font-weight: 700; color: var(--primary-deep); }
+
+.alert-empty-state { background: var(--bg-page); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: 16px; font-size: 0.78rem; color: var(--text-faint); line-height: 1.5; }
+
+/* Mobile Dense Tables: Horizontal Scroll + Sticky First Column */
+@media (max-width: 1024px) {
+  .alerts-2col-grid, .alert-form-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .bw-alert-cond-row { grid-template-columns: 1fr 1fr; }
+  .market-ov-table th:first-child,
+  .market-ov-table td:first-child,
+  .dt-scanner-table th:first-child,
+  .dt-scanner-table td:first-child,
+  .ranking-sticky-table th:first-child,
+  .ranking-sticky-table td:first-child,
+  .positions-table th:first-child,
+  .positions-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--bg-card);
+    box-shadow: 2px 0 4px rgba(15, 23, 42, 0.05);
+  }
+}

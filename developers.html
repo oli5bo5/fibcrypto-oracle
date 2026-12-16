@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FibCrypto Oracle · Entwickler &amp; MCP-API Dokumentation</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css?v=20.0">
+</head>
+<body>
+    <header class="app-header-two-tier">
+        <div class="header-top-wrap">
+            <div class="header-top-tier container">
+                <a href="/" class="brand-container" style="text-decoration:none;">
+                    <span class="brand-monogram">FC</span>
+                    <span class="brand-title">FIBCRYPTO ORACLE · DEVELOPERS</span>
+                </a>
+                <div class="header-controls">
+                    <span class="status-badge badge-support">MCP v2.0 · /api/mcp</span>
+                    <a href="/" class="btn-primary-bank" style="text-decoration:none; padding:8px 16px;">← Zurück zum Trading-Terminal</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top:28px; padding-bottom:64px; display:flex; flex-direction:column; gap:22px;">
+        <section class="panel">
+            <div class="section-eyebrow">// MODEL CONTEXT PROTOCOL &amp; REST API</div>
+            <h1 class="editorial-hero-title" style="font-size:1.9rem; margin:6px 0 10px;">MCP-Server &amp; Agenten-Schnittstelle</h1>
+            <p class="editorial-hero-desc">
+                Autonome KI-Agenten (Claude Code, Cursor, Antigravity, Custom Bots) können sämtliche Fibonacci-Signale,
+                Multi-Asset-Matrizen, Onchain-Metriken und Research-Daten direkt über den Endpunkt <code>GET /api/mcp</code> abfragen.
+                Diese Entwickler-Dokumentation ist bewusst vom Trading-Dashboard getrennt.
+            </p>
+        </section>
+
+        <section class="dt-grid-3">
+            <div class="panel dt-card">
+                <div class="dt-card-head">
+                    <div>
+                        <div class="section-eyebrow">// TOOL 1</div>
+                        <h3 class="panel-title">fib_compare_assets</h3>
+                    </div>
+                    <span class="status-badge badge-support">GET</span>
+                </div>
+                <p class="dt-stock-profile">Vergleicht mehrere Krypto- oder Aktien-Symbole gleichzeitig nach Kurs, 24h-Dynamik, Fibonacci-Signal, Sentiment und Due-Diligence-Score.</p>
+                <div class="dt-insider-box">
+                    <div class="dt-insider-line"><strong>Parameter:</strong> <code>assets</code> (Komma-separiert, z. B. <code>BTC,ETH,SOL,INJ</code>)</div>
+                    <div class="dt-insider-line"><strong>Beispiel:</strong> <code>/api/mcp?tool=fib_compare_assets&amp;assets=BTC,ETH,SOL,INJ</code></div>
+                </div>
+                <button type="button" class="btn-primary-bank" onclick="runDevMcp('fib_compare_assets', 'assets=BTC,ETH,SOL,INJ,LINK')">Jetzt live testen →</button>
+            </div>
+
+            <div class="panel dt-card">
+                <div class="dt-card-head">
+                    <div>
+                        <div class="section-eyebrow">// TOOL 2</div>
+                        <h3 class="panel-title">fib_analyze_asset</h3>
+                    </div>
+                    <span class="status-badge badge-support">GET</span>
+                </div>
+                <p class="dt-stock-profile">Liefert die vollständige Einzel-Analyse für ein Asset inklusive Fibonacci-Retracements, RSI(14), Onchain-Netflow, Token-Unlocks und CRV.</p>
+                <div class="dt-insider-box">
+                    <div class="dt-insider-line"><strong>Parameter:</strong> <code>asset</code> (z. B. <code>BTC</code>, <code>SOL</code>, <code>NVDA</code>)</div>
+                    <div class="dt-insider-line"><strong>Beispiel:</strong> <code>/api/mcp?tool=fib_analyze_asset&amp;asset=BTC</code></div>
+                </div>
+                <button type="button" class="btn-primary-bank" onclick="runDevMcp('fib_analyze_asset', 'asset=BTC')">Jetzt live testen →</button>
+            </div>
+
+            <div class="panel dt-card">
+                <div class="dt-card-head">
+                    <div>
+                        <div class="section-eyebrow">// TOOL 3</div>
+                        <h3 class="panel-title">fib_search_research</h3>
+                    </div>
+                    <span class="status-badge badge-support">GET</span>
+                </div>
+                <p class="dt-stock-profile">Durchsucht Echtzeit-Nachrichten, Sentiment-Feeds und Fundamentaldaten nach einem Suchbegriff oder Ticker-Symbol.</p>
+                <div class="dt-insider-box">
+                    <div class="dt-insider-line"><strong>Parameter:</strong> <code>query</code> (z. B. <code>BTC</code>, <code>ETF</code>, <code>Solana</code>)</div>
+                    <div class="dt-insider-line"><strong>Beispiel:</strong> <code>/api/mcp?tool=fib_search_research&amp;query=BTC</code></div>
+                </div>
+                <button type="button" class="btn-primary-bank" onclick="runDevMcp('fib_search_research', 'query=BTC')">Jetzt live testen →</button>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="section-eyebrow">// LIVE SERVER RESPONSE &amp; CURL BEISPIEL</div>
+                    <h3 class="panel-title" id="devMcpStatusTitle">Live-Tester (/api/mcp)</h3>
+                </div>
+                <a href="/api/mcp?tool=fib_compare_assets&assets=BTC,ETH,SOL" target="_blank" rel="noopener" class="copilot-btn-secondary" style="text-decoration:none;">Raw JSON im Browser öffnen ↗</a>
+            </div>
+            <pre class="bw-mcp-pre" id="devCurlBox" style="margin-bottom:12px;">curl -s "https://fibcrypto-oracle.vercel.app/api/mcp?tool=fib_compare_assets&amp;assets=BTC,ETH,SOL,INJ"</pre>
+            <pre class="bw-mcp-pre" id="devResponseBox">Klicken Sie oben bei einem der 3 Tools auf „Jetzt live testen →“, um die echte JSON-Antwort des Servers abzurufen.</pre>
+        </section>
+    </main>
+
+    <script>
+        async function runDevMcp(tool, qs) {
+            const url = `/api/mcp?tool=${encodeURIComponent(tool)}&${qs}`;
+            const curlEl = document.getElementById('devCurlBox');
+            const outEl = document.getElementById('devResponseBox');
+            const titleEl = document.getElementById('devMcpStatusTitle');
+            curlEl.textContent = `curl -s "${window.location.origin}${url}"`;
+            titleEl.textContent = `Lade Live-Antwort für ${tool}...`;
+            outEl.textContent = 'Anfrage an /api/mcp läuft...';
+            try {
+                const r = await fetch(url);
+                const data = await r.json();
+                titleEl.textContent = `Antwort von ${tool} (HTTP ${r.status})`;
+                outEl.textContent = JSON.stringify(data, null, 2);
+            } catch (e) {
+                titleEl.textContent = 'Fehler beim Abruf';
+                outEl.textContent = JSON.stringify({ error: e.message }, null, 2);
+            }
+        }
+    </script>
+</body>
+</html>

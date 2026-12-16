@@ -2,6 +2,14 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/developers",
+      "destination": "/developers.html"
+    },
+    {
+      "source": "/hydro",
+      "destination": "/hydro.html"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index.py?__route__=$1"
     },

@@ -17,7 +17,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fibcrypto-oracle.vercel.app">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css?v=19.0">
+    <link rel="stylesheet" href="style.css?v=20.0">
 </head>
 <body>
 
@@ -52,7 +52,7 @@
                         <button class="tf-btn" data-tf="1d">1d</button>
                     </div>
 
-                    <button type="button" class="hdr-icon-btn" aria-label="Benachrichtigungen" onclick="window.scrollToDashboardSection('step6ProTools')">
+                    <button type="button" class="hdr-icon-btn" aria-label="Benachrichtigungen" onclick="window.scrollToDashboardSection('stepAlarme', false)">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     </button>
 
@@ -100,7 +100,12 @@
                 </button>
                 <button type="button" class="nav-tab" id="tabNavSafety" onclick="window.scrollToDashboardSection('step4Fundamentals', true)">
                     <span class="nav-tab-num">4</span>
-                    <span class="nav-tab-label">Sicherheit &amp; Alarme</span>
+                    <span class="nav-tab-label">Sicherheit</span>
+                    <span class="nav-dots"><i></i><i></i><i></i></span>
+                </button>
+                <button type="button" class="nav-tab" id="tabNavAlerts" onclick="window.scrollToDashboardSection('stepAlarme', true)">
+                    <span class="nav-tab-num">🔔</span>
+                    <span class="nav-tab-label">Alarme</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
                 <button type="button" class="nav-tab" id="tabNavBacktest" onclick="window.scrollToDashboardSection('step5Backtest', true)">
@@ -108,11 +113,11 @@
                     <span class="nav-tab-label">Backtest</span>
                     <span class="nav-dots"><i></i><i></i><i></i></span>
                 </button>
-                <button type="button" class="nav-tab nav-tab-demo" id="tabHydroBtn" title="Separate Testnet-Sandbox (injective-888)">
-                    <span class="nav-tab-num">H</span>
+                <a href="/hydro" class="nav-tab nav-tab-demo" id="tabHydroLink" style="text-decoration:none;" title="Separate Testnet-Sandbox auf eigener Unterseite (/hydro)">
+                    <span class="nav-tab-num">↗</span>
                     <span class="nav-tab-label">Hydro Sandbox</span>
                     <span class="demo-mini-pill">DEMO</span>
-                </button>
+                </a>
                 <button type="button" class="nav-tab nav-tab-subtle" id="btnHeaderAiAssistant" onclick="window.AiAssistant ? window.AiAssistant.open() : null" style="display: none;">
                     <span class="nav-tab-num">KI</span>
                     <span class="nav-tab-label">KI-Assistent</span>
@@ -344,6 +349,11 @@
                                     <h3 class="panel-title">Interaktiver Fibonacci Chart</h3>
                                     <span class="chart-active-pill" id="chartActiveTag">BTC/USDT</span>
                                 </div>
+                                <div class="timeframe-selector chart-inline-tf" aria-label="Chart-Zeitraum">
+                                    <button type="button" class="tf-btn" data-tf="1h">1 Std.</button>
+                                    <button type="button" class="tf-btn active" data-tf="4h">4 Std.</button>
+                                    <button type="button" class="tf-btn" data-tf="1d">1 Tag</button>
+                                </div>
                             </div>
 
                             <div class="chart-container" id="chartContainer">
@@ -444,7 +454,10 @@
                                     <div class="market-ov-title"><strong>MARKTÜBERSICHT · <span class="bw-active-asset-label">BTC</span></strong></div>
                                     <div class="live-data-provenance ss-sub">Quelle: Live-Marktfeed · Wird synchronisiert...</div>
                                 </div>
-                                <button type="button" class="copilot-btn-secondary" onclick="if(window.BlockworksIntel){const on=window.BlockworksIntel.addOrToggleWatchlist(); this.textContent=on?'★ In Watchlist':'☆ Zur Watchlist';}">☆ Zur Watchlist</button>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button" class="copilot-btn-secondary" onclick="window.toggleMarketOverviewCols(this)">OHLC ausblenden (Kompakt)</button>
+                                    <button type="button" class="copilot-btn-secondary" onclick="if(window.BlockworksIntel){const on=window.BlockworksIntel.addOrToggleWatchlist(); this.textContent=on?'★ In Watchlist':'☆ Zur Watchlist';}">☆ Zur Watchlist</button>
+                                </div>
                             </div>
 
                             <div class="fib-table-wrapper market-ov-table-wrap">
@@ -507,27 +520,20 @@
                 </div>
             </div>
 
-            <!-- AI Assistant Onboarding Helper Banner -->
-            <div class="ai-assistant-banner" onclick="window.AiAssistant ? window.AiAssistant.open() : null">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div class="ai-banner-avatar">KI</div>
-                    <div>
-                        <div style="font-weight: 800; color: var(--text-primary); font-size: 0.95rem;">
-                            Neu auf der Plattform oder Fragen zum Kauf?
-                        </div>
-                        <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
-                            Unser interaktiver KI-Assistent erklärt Ihnen in 30 Sekunden alle Funktionen, wie der Stop-Loss Ihr Kapital schützt und welcher Coin heute das beste Setup hat.
-                        </div>
-                    </div>
+            <!-- Geführte 5-Schritte-Tour & Radar-Ansichtsauswahl (entschlackt Schritt 1) -->
+            <div class="radar-subtabs-toolbar">
+                <div class="radar-subtabs-group" role="tablist" aria-label="Kauf-Radar Ansichten">
+                    <button type="button" id="radarSubBtn_picks" class="radar-subtab-btn active" onclick="window.switchRadarSubTab('picks')">1. Top-3 Empfehlungen</button>
+                    <button type="button" id="radarSubBtn_selector" class="radar-subtab-btn" onclick="window.switchRadarSubTab('selector')">2. Asset-Wahl &amp; Matrix (34)</button>
+                    <button type="button" id="radarSubBtn_ranking" class="radar-subtab-btn" onclick="window.switchRadarSubTab('ranking')">3. Vollständiges Ranking &amp; Watchlist</button>
                 </div>
-                <button type="button" class="btn-ai-banner-open">
-                    KI-Erklärer fragen →
-                </button>
+                <button type="button" class="copilot-btn-secondary" onclick="window.startGuidedTour(0)">▶ Geführte 5-Schritte-Tour</button>
             </div>
 
             <!-- Copilot Panel Wrapper (Kept for copilot_engine.js compatibility) -->
             <div id="copilotPanel" style="display: block;">
                 
+                <div id="radarPane_picks">
                 <div class="radar-scan-bar">
                     <div class="radar-scan-left">
                         <div class="radar-scan-title">Top-Empfehlungen heute</div>
@@ -547,8 +553,10 @@
                     </div>
                 </div>
 
-                <!-- Strategy Filter Bar & Asset-Class Toggles -->
-                <div class="radar-controls-card">
+                </div><!-- /#radarPane_picks -->
+
+                <!-- Sub-Tab 2: Asset-Class Toggles & Quick Selector -->
+                <div class="radar-controls-card" id="radarPane_selector" style="display: none;">
                     <div class="asset-class-bar">
                         <div class="asset-class-tabs" role="tablist" aria-label="Anlageklasse wählen">
                             <button type="button" id="btnClassCrypto" class="asset-class-btn active" onclick="window.switchAssetClass ? window.switchAssetClass('crypto') : null">Kryptowährungen (Top 16 · 24/7)</button>
@@ -648,53 +656,50 @@
                             <div id="bwAssetGridContainer" class="bw-asset-grid"></div>
                         </div>
 
-                        <!-- Expandable Personal Watchlist (Blockworks) -->
-                        <div id="bwWatchlistWrapper" class="bw-drawer-panel" style="display: none; margin-top: 14px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="watch-star-icon">★</span>
-                                    <strong style="font-size: 0.88rem; color: var(--text-primary);">Meine Favoriten-Watchlist</strong>
-                                    <span id="bwWatchlistCount" class="status-badge">4 Assets</span>
-                                </div>
-                                <div style="display: flex; gap: 6px; align-items: center;">
-                                    <input type="text" id="inpBwWatchlistSymbol" placeholder="Symbol (z.B. SOL, LINK)" class="bw-wl-input">
-                                    <button type="button" id="btnBwWatchlistAdd" class="bw-wl-add-btn">+ Hinzufügen</button>
-                                </div>
+                                            </div><!-- /#sectionCryptoSelection -->
+                </div><!-- /#radarPane_selector -->
+
+                <!-- Sub-Tab 3: Vollständiges 16-Asset-Ranking & Persistente Watchlist -->
+                <div class="panel" id="radarPane_ranking" style="display: none;">
+                    <div id="bwWatchlistWrapper" class="bw-drawer-panel" style="margin-bottom: 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="watch-star-icon">★</span>
+                                <strong style="font-size: 0.92rem; color: var(--text-primary);">Meine gespeicherte Watchlist (Krypto &amp; Aktien · LocalStorage)</strong>
+                                <span id="bwWatchlistCount" class="status-badge badge-support">4 Assets</span>
                             </div>
-                            <div id="bwWatchlistItems" class="bw-watchlist-grid"></div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <input type="text" id="inpBwWatchlistSymbol" placeholder="Symbol (z. B. NVDA, SAP.DE, SOL)" class="form-control" style="height:34px; width:220px;">
+                                <button type="button" id="btnBwWatchlistAdd" class="btn-primary-bank" style="padding:6px 12px;">+ Speichern</button>
+                            </div>
                         </div>
+                        <div id="bwWatchlistItems" class="bw-watchlist-grid"></div>
                     </div>
 
-                    <!-- Ranking Table (Wrapped in Clean Editorial Accordion) -->
-                    <details class="editorial-accordion" id="detailsRankingTable">
-                        <summary>
-                            <span>Vollständiges 16-Asset-Ranking & Multi-Faktor-Scores anzeigen</span>
-                            <span class="accordion-chevron">▾</span>
-                        </summary>
-                        <div class="editorial-accordion-content">
-                            <div class="fib-table-wrapper" style="max-height: 320px; overflow-y: auto;">
-                                <table class="fib-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Rang</th>
-                                            <th>Kryptowährung</th>
-                                            <th>Score</th>
-                                            <th>Kurs</th>
-                                            <th>24h Dynamik</th>
-                                            <th>RSI (14)</th>
-                                            <th>Urteil & Aktion</th>
-                                            <th>Auswahl</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="copilotRankingBody">
-                                        <!-- Populated dynamically by copilot_engine.js -->
-                                    </tbody>
-                                </table>
-                            </div>
+                    <div id="detailsRankingTable">
+                        <div class="panel-header">
+                            <h3 class="panel-title">Vollständiges 16-Krypto-Ranking &amp; Multi-Faktor-Scores</h3>
+                            <button type="button" class="copilot-btn-secondary" onclick="window.openMethodologyModal(true)">Wie entsteht der Score?</button>
                         </div>
-                    </details>
+                        <div class="fib-table-wrapper" style="max-height: 380px; overflow-y: auto;">
+                            <table class="fib-table ranking-sticky-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rang</th>
+                                        <th>Kryptowährung</th>
+                                        <th>Score</th>
+                                        <th>Kurs</th>
+                                        <th>24h Dynamik</th>
+                                        <th>RSI (14)</th>
+                                        <th>Urteil &amp; Aktion</th>
+                                        <th>Auswahl</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="copilotRankingBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-
             </div> <!-- /#copilotPanel -->
 
             <!-- Injective & Hydro Ecosystem Cross-Link CTA Banner (visible on INJ) -->
@@ -704,7 +709,7 @@
                     <strong>Hydro Protocol Liquid Staking verfügbar!</strong>
                     <span style="color: var(--text-secondary);">Staken Sie Ihre nativen INJ zu hINJ für 16.42% APR + automatisiertes ECC Agent Compounding.</span>
                 </div>
-                <button class="btn-inj-action" onclick="window.HydroApp ? window.HydroApp.openStakingForInj() : null">
+                <button class="btn-inj-action" onclick="window.location.href='/hydro'">
                     Hydro Staking & Agent Konsole öffnen →
                 </button>
             </div>
@@ -730,6 +735,7 @@
                 </div>
             </div>
 
+            <div class="cockpit-group-label">// GRUPPE 1: KURS, LIQUIDITÄT &amp; RISIKO</div>
             <!-- Top Live Ticker Strip (4 Key Stats) -->
             <div class="live-banner">
                 <div class="banner-card">
@@ -738,7 +744,7 @@
                     </div>
                     <div class="kpi-body">
                         <div class="banner-label">Aktueller Kurs · <span class="bw-active-asset-label">BTC</span></div>
-                        <div class="banner-val" id="livePrice">$0.00</div>
+                        <div class="banner-val" id="livePrice">Lädt…</div>
                         <div class="kpi-sub-row">
                             <div class="banner-sub val-up" id="liveChange">+0.00% (24h)</div>
                             <div class="arbitrage-spread-badge" id="cryptoArbitrageBadge">Spread: 0.02%</div>
@@ -752,8 +758,8 @@
                     </div>
                     <div class="kpi-body">
                         <div class="banner-label">24h Handelsvolumen</div>
-                        <div class="banner-val" id="liveVolume">0.00 BTC</div>
-                        <div class="banner-sub" id="liveVolumeUsd">$0 M</div>
+                        <div class="banner-val" id="liveVolume">Lädt…</div>
+                        <div class="banner-sub" id="liveVolumeUsd">Synchronisiere…</div>
                     </div>
                 </div>
                 <div class="banner-card">
@@ -762,8 +768,8 @@
                     </div>
                     <div class="kpi-body">
                         <div class="banner-label">Swing-Bereich (Fibonacci)</div>
-                        <div class="banner-val" id="swingHighLow">$0 - $0</div>
-                        <div class="banner-sub" id="swingDiff">Spanne: $0</div>
+                        <div class="banner-val" id="swingHighLow">Lädt…</div>
+                        <div class="banner-sub" id="swingDiff">Synchronisiere…</div>
                     </div>
                 </div>
                 <div class="banner-card">
@@ -778,6 +784,7 @@
                 </div>
             </div>
 
+            <div class="cockpit-group-label">// GRUPPE 2: SIGNAL, TRADING-PLAN &amp; ANALYSE</div>
             <!-- Trading-Plan: flach untereinander (Signal-Leiste, Preis-Leiter, Analyst) -->
             <div class="cockpit-flat">
 
@@ -856,23 +863,23 @@
                     <div class="pl-grid">
                         <div class="pl-tile pl-tile-sl">
                             <span class="pl-tile-label">Stop-Loss · Kapitalschutz</span>
-                            <span class="pl-tile-val" id="tradeStopLossVal">$0.00</span>
-                            <span class="pl-tile-sub" id="tradeRiskAmount">-$15.00 (-1.5%)</span>
+                            <span class="pl-tile-val" id="tradeStopLossVal">Lädt…</span>
+                            <span class="pl-tile-sub" id="tradeRiskAmount">Berechne…</span>
                         </div>
                         <div class="pl-tile pl-tile-entry">
                             <span class="pl-tile-label">Einstieg · Entry</span>
-                            <span class="pl-tile-val" id="tradeEntryVal">$0.00</span>
+                            <span class="pl-tile-val" id="tradeEntryVal">Lädt…</span>
                             <span class="pl-tile-sub">Kaufzone laut Fibonacci</span>
                         </div>
                         <div class="pl-tile pl-tile-tp1">
                             <span class="pl-tile-label">Ziel 1 · Teilgewinn</span>
-                            <span class="pl-tile-val" id="tradeTp1Val">$0.00</span>
-                            <span class="pl-tile-sub" id="tradeProfit1Amount">+$50.00 (+5.0%)</span>
+                            <span class="pl-tile-val" id="tradeTp1Val">Lädt…</span>
+                            <span class="pl-tile-sub" id="tradeProfit1Amount">Berechne…</span>
                         </div>
                         <div class="pl-tile pl-tile-tp2">
                             <span class="pl-tile-label">Ziel 2 · Hauptziel</span>
-                            <span class="pl-tile-val" id="tradeTp2Val">$0.00</span>
-                            <span class="pl-tile-sub" id="tradeProfit2Amount">+$100.00 (+10.0%)</span>
+                            <span class="pl-tile-val" id="tradeTp2Val">Lädt…</span>
+                            <span class="pl-tile-sub" id="tradeProfit2Amount">Berechne…</span>
                         </div>
                     </div>
                 </div>
@@ -1149,6 +1156,148 @@
         </section>
 
         <!-- ============================================================= -->
+        <!-- ALARM-ZENTRALE: MULTI-ASSET PREIS-, RSI- & FIBONACCI-ALARME   -->
+        <!-- ============================================================= -->
+        <section class="flow-step-section" id="stepAlarme">
+            <div class="flow-step-header" style="border-left-color: var(--primary-deep);">
+                <div class="flow-step-badge-wrap">
+                    <span class="flow-step-pill">ALARM-ZENTRALE · KRYPTO, AKTIEN &amp; INDIZES</span>
+                    <h2 class="flow-step-title">BENACHRICHTIGUNGEN &amp; MULTI-BEDINGUNGS-ALARME</h2>
+                </div>
+                <div class="flow-step-desc">
+                    <strong>Kein Setup verpassen:</strong> Kombinieren Sie Preis-, RSI(14)-, Fibonacci- und Sentiment-Schwellen für alle 16 Kryptowährungen, 18 Aktien und 6 Leitindizes — speicherbar mit E-Mail-Benachrichtigung, Bearbeiten/Löschen und echter Auslöse-Historie.
+                </div>
+            </div>
+
+            <div class="alerts-2col-grid">
+                <!-- Linke Karte: Regel-Editor & Gespeicherte Alarme -->
+                <div class="panel" id="bwAlertBuilder">
+                    <div class="section-eyebrow">// REGEL-EDITOR (UND / ODER VERKNÜPFUNG)</div>
+                    <div class="panel-header">
+                        <h3 class="panel-title">NEUEN ALARM KONFIGURIEREN</h3>
+                        <button type="button" id="btnBwTestAlertsNow" class="copilot-btn-secondary">⚡ Gegen Live-Kurse prüfen</button>
+                    </div>
+
+                    <div class="bw-alert-builder-box">
+                        <div class="alert-form-top">
+                            <div>
+                                <label for="bwAlertNameInput" class="form-label">Alarm-Bezeichnung</label>
+                                <input type="text" id="bwAlertNameInput" placeholder="z. B. NVDA Ausbruch oder BTC Golden Pocket" class="form-control">
+                            </div>
+                            <div>
+                                <label for="bwAlertAssetSelect" class="form-label">Asset / Index wählen (40)</label>
+                                <select id="bwAlertAssetSelect" class="form-control">
+                                    <optgroup label="Kryptowährungen (Top 16)">
+                                        <option value="BTC">BTC · Bitcoin</option>
+                                        <option value="ETH">ETH · Ethereum</option>
+                                        <option value="SOL">SOL · Solana</option>
+                                        <option value="BNB">BNB · Binance Coin</option>
+                                        <option value="XRP">XRP · Ripple</option>
+                                        <option value="ADA">ADA · Cardano</option>
+                                        <option value="DOGE">DOGE · Dogecoin</option>
+                                        <option value="AVAX">AVAX · Avalanche</option>
+                                        <option value="LINK">LINK · Chainlink</option>
+                                        <option value="DOT">DOT · Polkadot</option>
+                                        <option value="SUI">SUI · Sui</option>
+                                        <option value="NEAR">NEAR · NEAR Protocol</option>
+                                        <option value="LTC">LTC · Litecoin</option>
+                                        <option value="POL">POL · Polygon</option>
+                                        <option value="SHIB">SHIB · Shiba Inu</option>
+                                        <option value="INJ">INJ · Injective</option>
+                                    </optgroup>
+                                    <optgroup label="Aktien (US &amp; DAX 40)">
+                                        <option value="NVDA">NVDA · NVIDIA Corp.</option>
+                                        <option value="COIN">COIN · Coinbase Global</option>
+                                        <option value="MSTR">MSTR · Strategy (MicroStrategy)</option>
+                                        <option value="PLTR">PLTR · Palantir Technologies</option>
+                                        <option value="AVGO">AVGO · Broadcom Inc.</option>
+                                        <option value="TSLA">TSLA · Tesla Inc.</option>
+                                        <option value="META">META · Meta Platforms</option>
+                                        <option value="AMZN">AMZN · Amazon.com</option>
+                                        <option value="MSFT">MSFT · Microsoft Corp.</option>
+                                        <option value="AAPL">AAPL · Apple Inc.</option>
+                                        <option value="AMD">AMD · AMD</option>
+                                        <option value="RHM.DE">RHM.DE · Rheinmetall AG</option>
+                                        <option value="SAP.DE">SAP.DE · SAP SE</option>
+                                        <option value="ALV.DE">ALV.DE · Allianz SE</option>
+                                        <option value="SIE.DE">SIE.DE · Siemens AG</option>
+                                        <option value="DTE.DE">DTE.DE · Deutsche Telekom</option>
+                                        <option value="AIR.DE">AIR.DE · Airbus SE</option>
+                                        <option value="IFX.DE">IFX.DE · Infineon</option>
+                                    </optgroup>
+                                    <optgroup label="Leitindizes">
+                                        <option value="DAX">DAX · DAX 40</option>
+                                        <option value="NDX">NDX · NASDAQ 100</option>
+                                        <option value="SPX">SPX · S&amp;P 500</option>
+                                        <option value="DJI">DJI · Dow Jones</option>
+                                        <option value="TDX">TDX · TecDAX</option>
+                                        <option value="SX5E">SX5E · EuroStoxx 50</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="bwAlertCombineSelect" class="form-label">Verknüpfung</label>
+                                <select id="bwAlertCombineSelect" class="form-control">
+                                    <option value="AND">UND (Alle erfüllt)</option>
+                                    <option value="OR">ODER (Mind. eine)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bw-alert-cond-box">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span class="form-label" style="margin:0;">Bedingungen</span>
+                                <button type="button" id="btnBwAddAlertCond" class="copilot-btn-secondary">+ Weitere Bedingung</button>
+                            </div>
+                            <div id="bwAlertConditionsList" class="alert-conds-stack"></div>
+                        </div>
+
+                        <div class="alert-channel-row">
+                            <div style="flex:1; min-width:200px;">
+                                <label for="bwAlertEmailInput" class="form-label">E-Mail-Adresse (optional für E-Mail-Versand)</label>
+                                <input type="email" id="bwAlertEmailInput" class="form-control" placeholder="name@beispiel.de">
+                            </div>
+                            <div class="alert-channel-checks">
+                                <label class="achk"><input type="checkbox" id="bwChanInApp" checked disabled> In-App-Feed</label>
+                                <label class="achk"><input type="checkbox" id="bwChanEmail" checked> E-Mail</label>
+                                <label class="achk"><input type="checkbox" id="bwChanBrowser"> Browser-Push</label>
+                            </div>
+                        </div>
+
+                        <div id="bwAlertNaturalPreview" class="bw-alert-preview-bar">Regel-Vorschau wird geladen…</div>
+
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                            <button type="button" id="btnBwSaveCustomAlert" class="btn-primary-bank" style="flex:1;">Alarm aktivieren &amp; speichern</button>
+                        </div>
+                        <div id="bwAlertCheckStatus" class="ss-sub" style="margin-top:6px;"></div>
+
+                        <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;">
+                            <div class="form-label">Gespeicherte aktive Alarme (Bearbeiten / Löschen)</div>
+                            <div id="bwSavedCustomAlertsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rechte Karte: Tatsächlich ausgelöste Alarme (Historie mit Zeitstempel & Kurs) -->
+                <div class="panel">
+                    <div class="section-eyebrow">// VERIFIZIERTE AUSLÖSE-HISTORIE &amp; LIVE-FEED</div>
+                    <div class="panel-header">
+                        <h3 class="panel-title">AUSGELÖSTE ALARME</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span id="bwTriggeredCountBadge" class="status-badge badge-support">0 Auslösungen</span>
+                            <button type="button" id="btnBwClearAlertHistory" class="copilot-btn-secondary">Verlauf leeren</button>
+                        </div>
+                    </div>
+                    <p class="ss-sub" style="margin-bottom:12px;">
+                        Hier erscheinen ausschließlich tatsächlich beim Live-Kurs-Abgleich ausgelöste Regeln mit exaktem Zeitstempel und gemessenem Marktpreis (keine statischen Demo-Meldungen).
+                    </p>
+                    <div id="bwTriggeredAlertsHistory" class="triggered-history-list"></div>
+                    <div id="alertFeed" class="alert-feed" style="margin-top:12px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================= -->
         <!-- SCHRITT 5: STRATEGIE-BACKTEST & HISTORISCHER ERFOLG         -->
         <!-- ============================================================= -->
         
@@ -1282,124 +1431,17 @@
 
         </section>
 
-        <!-- ============================================================= -->
-        <!-- SCHRITT 6: PROFI-WERKZEUGE (ALERT BUILDER & MCP SERVER)     -->
-        <!-- ============================================================= -->
-        
-
-<section class="flow-step-section" id="step6ProTools" style="margin-bottom: 2rem;">
-            
-            <details class="editorial-accordion" id="detailsProTools" open>
-                <summary>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span class="flow-step-pill" style="background: rgba(0, 109, 91, 0.10); color: #006d5b;">OPTIONAL</span>
-                        <strong style="color: #121820; font-size: 0.95rem;">Erweiterte Profi-Tools & Blockworks MCP-Server (Entwickler & API)</strong>
-                    </div>
-                    <span class="accordion-chevron">▾ Klick zum Ausklappen</span>
-                </summary>
-
-                <div class="editorial-accordion-content">
-                    <div class="flow-step-desc" style="margin-bottom: 20px;">
-                        Erstellen Sie eigene Multi-Bedingungs-Alarme (z.B. "Fibonacci 61.8% AND Sentiment > 0.3") oder nutzen Sie die standardisierte MCP-Agenten-Schnittstelle (<code>/api/mcp</code>).
-                    </div>
-
-                    <div class="decision-grid-2col">
-                        <!-- Custom Alert Builder -->
-                        <div class="panel" id="bwAlertBuilder">
-                            <div class="section-eyebrow">// REALTIME RULE BUILDER</div>
-                            <div class="panel-header">
-                                <h3 class="panel-title">CUSTOM MULTI-CONDITION ALERT BUILDER</h3>
-                            </div>
-
-                            <div class="bw-alert-builder-box">
-                                <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 8px;">
-                                    <input type="text" id="bwAlertNameInput" placeholder="Alert-Name (z.B. BTC Golden Dip)" class="bw-alert-input">
-                                    <div style="display: flex; gap: 4px;">
-                                        <select id="bwAlertAssetSelect" class="bw-alert-select">
-                                            <option value="BTC">BTC</option>
-                                            <option value="ETH">ETH</option>
-                                            <option value="SOL">SOL</option>
-                                            <option value="INJ">INJ</option>
-                                            <option value="SUI">SUI</option>
-                                            <option value="XRP">XRP</option>
-                                            <option value="LINK">LINK</option>
-                                            <option value="AVAX">AVAX</option>
-                                            <option value="BNB">BNB</option>
-                                        </select>
-                                        <select id="bwAlertCombineSelect" class="bw-alert-select" title="Logische Verknüpfung">
-                                            <option value="AND">AND</option>
-                                            <option value="OR">OR</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div class="bw-alert-cond-box">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <span style="font-size: 0.72rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">BEDINGUNGEN:</span>
-                                        <button type="button" id="btnBwAddAlertCond" class="bw-add-cond-btn">+ Bedingung</button>
-                                    </div>
-                                    <div id="bwAlertConditionsList"></div>
-                                </div>
-
-                                <div id="bwAlertNaturalPreview" class="bw-alert-preview-bar">
-                                    BTC: Fib-Level kreuzt unter 0.618 AND Sentiment-Score &gt; 0.3
-                                </div>
-
-                                <button type="button" id="btnBwSaveCustomAlert" class="bw-save-alert-btn">
-                                    Multi-Condition Alert speichern
-                                </button>
-
-                                <div id="bwSavedCustomAlertsList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
-                            </div>
-
-                            <div class="alert-feed" id="alertFeed" style="margin-top: 10px; max-height: 120px; overflow-y: auto;">
-                                <div class="alert-item">
-                                    <div><strong>System Alert:</strong> BTC nähert sich 61.8% Golden Pocket Support</div>
-                                    <div class="alert-time">Gerade eben</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- MCP Server Client -->
-                        <div class="panel" id="bwMcpCard">
-                            <div class="section-eyebrow">// MODEL CONTEXT PROTOCOL (/api/mcp)</div>
-                            <div class="panel-header">
-                                <h3 class="panel-title">MCP-SERVER & AGENTEN-SCHNITTSTELLE</h3>
-                                <span class="status-badge badge-support">MCP v2.0 Aktiv</span>
-                            </div>
-
-                            <p style="font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 10px;">
-                                Testen Sie die 3 integrierten MCP-Tools für autonome KI-Agenten:
-                            </p>
-
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-                                <button type="button" class="bw-mcp-tool-btn active" data-mcp-tool="fib_compare_assets">1. fib_compare_assets (Matrix)</button>
-                                <button type="button" class="bw-mcp-tool-btn" data-mcp-tool="fib_analyze_asset">2. fib_analyze_asset (<span class="bw-active-asset-label">BTC</span>)</button>
-                                <button type="button" class="bw-mcp-tool-btn" data-mcp-tool="fib_search_research">3. fib_search_research</button>
-                            </div>
-
-                            <div id="bwMcpCompareTableWrap" class="fib-table-wrapper" style="display: none; margin-bottom: 8px;"></div>
-                            <pre id="bwMcpOutputBox" class="bw-mcp-pre">// Klicken Sie auf ein MCP-Tool oben, um die Live-Antwort von /api/mcp zu laden...</pre>
-                        </div>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Legacy container hooks for zero-breakage -->
-            <div style="display: none;">
-                <section id="sectionBlockworksIntel"></section>
-                <div id="siteMapNavigator"></div>
-                <div id="tradeCalcSection"></div>
-                <div id="historyTablePanel"></div>
-                <div id="fibTablePanel"></div>
-                <button id="btnChangelog"></button>
-                <button id="btnKeynote"></button>
-            </div>
-        </section>
-
-    
-            
-
+        <!-- Legacy hidden hooks -->
+        <div style="display: none;">
+            <section id="sectionBlockworksIntel"></section>
+            <div id="siteMapNavigator"></div>
+            <div id="tradeCalcSection"></div>
+            <div id="historyTablePanel"></div>
+            <div id="fibTablePanel"></div>
+            <button id="btnChangelog"></button>
+            <button id="btnKeynote"></button>
+            <button id="tabHydroBtn"></button>
+        </div>
             </main>
 
             <!-- Rechte Sticky-Sidebar: KI-Markt-Assistent als komplette, funktionierende Karte -->
@@ -1465,308 +1507,7 @@
         </div>
     </div> <!-- /#oracleView -->
 
-<div id="hydroView" class="hydro-view-container container" style="display: none;">
-        
-        <section class="hydro-hero-panel">
-            <div class="hydro-hero-top">
-                <div class="hydro-brand-info">
-                    <div class="hydro-logo-badge">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#00F0FF" stroke-width="2.2">
-                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <h1 class="hydro-title">HYDRO PROTOCOL</h1>
-                            <span class="hydro-chain-tag">INJECTIVE // injective-888 TESTNET</span>
-                            <span class="hydro-version-tag">SIMULATIONSHARNESS</span>
-                        </div>
-                        <p class="hydro-subtitle">Liquid Staking Derivatives (hINJ), LSDFi Farming Vaults & Autonomous ECC Agent Autopilot</p>
-                    </div>
-                </div>
 
-                <div class="hydro-wallet-card">
-                    <div class="wallet-card-header">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span class="wallet-status-dot"></span>
-                            <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Wallet:</span>
-                        </div>
-                        <select id="hydroWalletSelect" class="wallet-select-styled">
-                            <option value="keplr" selected>Keplr Wallet (Extension)</option>
-                            <option value="leap">Leap Cosmos (Extension)</option>
-                            <option value="agent">ECC Agent Harness (Worker)</option>
-                        </select>
-                    </div>
-                    <div class="wallet-address-bar">
-                        <span id="hydroActiveAddress" class="wallet-addr-text">inj1keplr97z02r8f8r3uux2q7yvw74qf63u9g460a8</span>
-                    </div>
-                    <div class="wallet-balances-grid">
-                        <div class="bal-chip"><span class="token-sym">INJ:</span> <strong id="hydroWalletInjBal" class="text-inj">145.50 INJ</strong></div>
-                        <div class="bal-chip"><span class="token-sym">hINJ:</span> <strong id="hydroWalletHinjBal" class="text-hinj">32.40 hINJ</strong></div>
-                        <div class="bal-chip"><span class="token-sym">HDRO:</span> <strong id="hydroWalletHdroBal" class="text-hdro">620.00 HDRO</strong></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="hydro-stats-row">
-                <div class="hydro-stat-box">
-                    <div class="stat-label">Staking Wechselkurs</div>
-                    <div class="stat-val text-cyan">1 hINJ ≈ 1.0542 INJ</div>
-                </div>
-                <div class="hydro-stat-box">
-                    <div class="stat-label">hINJ Staking APR</div>
-                    <div class="stat-val text-green">16.42% APR</div>
-                </div>
-                <div class="hydro-stat-box">
-                    <div class="stat-label">LSDFi Farm Vault APY</div>
-                    <div class="stat-val text-orange">28.60% APY</div>
-                </div>
-                <div class="hydro-stat-box">
-                    <div class="stat-label">HDRO Governance Staking</div>
-                    <div class="stat-val text-amber">24.85% APR</div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Hydro Sub-Tabs -->
-        <div class="hydro-subnav">
-            <button class="hydro-tab-btn active" data-tab="stake">LIQUID STAKING (STAKE / UNSTAKE)</button>
-            <button class="hydro-tab-btn" data-tab="vaults">LSDFI FARM VAULTS & HDRO</button>
-            <button class="hydro-tab-btn" data-tab="ecc_agent">ECC AGENT AUTOPILOT</button>
-            <button class="hydro-tab-btn" data-tab="playground">COSMWASM PLAYGROUND</button>
-            <button class="hydro-tab-btn" data-tab="explorer">ON-CHAIN EXPLORER</button>
-        </div>
-
-        <!-- TAB 1: LIQUID STAKING -->
-        <div id="hydroTab_stake" class="hydro-tab-content">
-            <div class="hydro-grid-2col">
-                <div class="hydro-panel">
-                    <div class="panel-header-custom">
-                        <h3>Liquid Staking Terminal</h3>
-                        <div class="mode-pill-toggle">
-                            <button id="hydroStakeModeStake" class="mode-pill-btn active">Stake</button>
-                            <button id="hydroStakeModeUnstake" class="mode-pill-btn">Unstake</button>
-                        </div>
-                    </div>
-
-                    <div id="hydroUnstakeTypeRow" class="unstake-type-grid" style="display: none;">
-                        <button id="hydroUnstakeTypeDelayed" class="unstake-option active">
-                            <div class="unb-opt-title">21-Tage Standard Unbonding</div>
-                            <div class="unb-opt-sub">0.0% Protokollgebühr</div>
-                        </button>
-                        <button id="hydroUnstakeTypeInstant" class="unstake-option">
-                            <div class="unb-opt-title">Sofort-Swap (Instant Burn)</div>
-                            <div class="unb-opt-sub">0.5% AMM Fee</div>
-                        </button>
-                    </div>
-
-                    <div class="hydro-input-box">
-                        <div class="input-box-top">
-                            <span class="input-box-label">Betrag eingeben</span>
-                            <span id="hydroStakeBalanceLabel" class="input-box-bal">Verfügbar: 145.50 INJ</span>
-                        </div>
-                        <div class="input-box-main">
-                            <input type="number" id="hydroStakeAmountInput" placeholder="0.00" step="0.1" min="0.01">
-                            <button id="hydroBtnMaxStake" class="btn-max-pill">MAX</button>
-                        </div>
-                    </div>
-
-                    <div class="stake-preview-box">
-                        <div class="preview-row">
-                            <span class="preview-label">Umtauschkurs:</span>
-                            <span class="preview-val">1 hINJ = 1.0542 INJ</span>
-                        </div>
-                        <div class="preview-row">
-                            <span id="hydroStakeOutputLabel" class="preview-label">Geschätzter Erhalt:</span>
-                            <span id="hydroStakeEstOutput" class="preview-val-highlight">0.0000 hINJ</span>
-                        </div>
-                    </div>
-
-                    <button id="hydroStakeActionBtn" class="btn-hydro-primary">
-                        INJ Staken (Mint hINJ)
-                    </button>
-                </div>
-
-                <div class="space-y-4">
-                    <div class="hydro-panel">
-                        <h4 class="card-eyebrow">// HYDRO PORTFOLIO</h4>
-                        <div class="portfolio-grid">
-                            <div class="port-item">
-                                <span class="port-label">Natives INJ</span>
-                                <span class="port-val text-inj" id="portInjVal">145.50 INJ</span>
-                            </div>
-                            <div class="port-item">
-                                <span class="port-label">Liquid hINJ</span>
-                                <span class="port-val text-hinj" id="portHinjVal">32.40 hINJ</span>
-                            </div>
-                            <div class="port-item">
-                                <span class="port-label">HDRO Token</span>
-                                <span class="port-val text-hdro" id="portHdroVal">620.00 HDRO</span>
-                            </div>
-                            <div class="port-item">
-                                <span class="port-label">Farm Pool #1</span>
-                                <span class="port-val text-cyan" id="portFarmVal">15.00 hINJ</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="hydro-panel">
-                        <h4 class="card-eyebrow">// UNBONDING WARTESCHLANGE</h4>
-                        <div id="hydroUnbondingQueueList" class="unbond-list-wrapper"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 2: LSDFI VAULTS -->
-        <div id="hydroTab_vaults" class="hydro-tab-content" style="display: none;">
-            <div class="hydro-grid-2col">
-                <div class="hydro-panel">
-                    <div class="vault-header">
-                        <div class="vault-tag">LSDFI FARM POOL #1</div>
-                        <span class="vault-apy-badge">28.60% APY</span>
-                    </div>
-                    <h3 class="vault-title">hINJ / INJ Liquidity Reserve Farm</h3>
-                    <p class="vault-desc">Liquidität für den Instant-Swap-Pool bereitstellen und automatisiert HDRO verdienen.</p>
-                    <div class="vault-metrics-row">
-                        <div class="v-metric">
-                            <span class="vm-label">Ihre Einlage:</span>
-                            <span class="vm-val text-hinj" id="vaultFarmDeposited">15.00 hINJ</span>
-                        </div>
-                        <div class="v-metric">
-                            <span class="vm-label">Ausstehende Prämien:</span>
-                            <span class="vm-val text-green" id="vaultFarmRewards">2.45 HDRO</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
-                        <button id="btnFarmDeposit" class="btn-hydro-primary" style="flex: 1;">+ 5.0 hINJ Einzahlen</button>
-                        <button id="btnFarmClaim" class="btn-hydro-secondary" style="flex: 1;">Prämien Claimen</button>
-                    </div>
-                </div>
-
-                <div class="hydro-panel">
-                    <div class="vault-header">
-                        <div class="vault-tag">GOVERNANCE & REVENUE SHARE</div>
-                        <span class="vault-apy-badge" style="background: rgba(255, 184, 0, 0.15); color: var(--accent-amber);">24.85% APR</span>
-                    </div>
-                    <h3 class="vault-title">HDRO Revenue Sharing Vault</h3>
-                    <p class="vault-desc">Staken Sie HDRO Token, um an allen Protokollgebühren beteiligt zu werden.</p>
-                    <div class="vault-metrics-row">
-                        <div class="v-metric">
-                            <span class="vm-label">Gestaktes HDRO:</span>
-                            <span class="vm-val text-hdro" id="vaultHdroDeposited">200.00 HDRO</span>
-                        </div>
-                        <div class="v-metric">
-                            <span class="vm-label">Umsatzbeteiligung:</span>
-                            <span class="vm-val text-inj" id="vaultHdroRewards">0.84 INJ</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
-                        <button id="btnHdroStake" class="btn-hydro-primary" style="flex: 1;">+ 50 HDRO Staken</button>
-                        <button id="btnHdroClaim" class="btn-hydro-secondary" style="flex: 1;">Claimen</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 3: ECC AGENT AUTOPILOT -->
-        <div id="hydroTab_ecc_agent" class="hydro-tab-content" style="display: none;">
-            <div class="hydro-grid-2col">
-                <div class="hydro-panel">
-                    <div class="panel-header-custom">
-                        <h3>ECC Agent Autopilot</h3>
-                        <div id="hydroAutopilotStatusBadge" class="status-badge-idle">
-                            <span class="radar-dot"></span>
-                            <span id="hydroAutopilotStatusText">STANDBY / IDLE</span>
-                        </div>
-                    </div>
-                    <div class="agent-card-inner">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span class="agent-setting-label">Takt-Intervall (Heartbeat):</span>
-                            <div class="agent-intervals-group">
-                                <button class="agent-interval-btn" data-sec="2">2s</button>
-                                <button class="agent-interval-btn active" data-sec="4">4s</button>
-                                <button class="agent-interval-btn" data-sec="8">8s</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="agent-stats-grid">
-                        <div class="agent-stat-item">
-                            <span class="as-label">Reinvestiert</span>
-                            <span class="as-val text-cyan" id="agentTotalCompounded">48.20 INJ</span>
-                        </div>
-                        <div class="agent-stat-item">
-                            <span class="as-label">Ausführungen</span>
-                            <span class="as-val" id="agentExecutionsCount">142 Tx</span>
-                        </div>
-                        <div class="agent-stat-item">
-                            <span class="as-label">Gas gespart</span>
-                            <span class="as-val text-green" id="agentGasSaved">0.84 INJ</span>
-                        </div>
-                    </div>
-                    <div style="margin-top: 1rem;">
-                        <button id="btnToggleAutopilot" class="btn-hydro-primary">
-                            ▶ Autopilot starten (Harness)
-                        </button>
-                    </div>
-                </div>
-
-                <div class="terminal-container">
-                    <div class="terminal-header">
-                        <span class="terminal-title">AGENT RUNTIME LOGS</span>
-                        <button id="btnClearAgentLogs" class="terminal-btn-clear">CLEAR</button>
-                    </div>
-                    <div id="hydroAgentTerminalLogs" class="terminal-body">
-                        <div class="terminal-line text-cyan">// ECC Agent Daemon initialisiert.</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 4: PLAYGROUND -->
-        <div id="hydroTab_playground" class="hydro-tab-content" style="display: none;">
-            <div class="hydro-grid-2col">
-                <div class="hydro-panel">
-                    <h3>CosmWasm Message Tester</h3>
-                    <div style="margin: 10px 0;">
-                        <textarea id="wasmMsgTextarea" rows="8" class="wasm-json-textarea"></textarea>
-                        <div id="wasmJsonError" class="wasm-json-error" style="display: none;"></div>
-                    </div>
-                    <button id="wasmBroadcastBtn" class="btn-hydro-primary">Nachricht broadcasten</button>
-                </div>
-                <div class="hydro-panel">
-                    <h4>Response:</h4>
-                    <pre id="wasmExecOutput" class="wasm-response-box">{"status": "ready"}</pre>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 5: ON-CHAIN EXPLORER -->
-        <div id="hydroTab_explorer" class="hydro-tab-content" style="display: none;">
-            <div class="hydro-panel">
-                <div class="panel-header-custom">
-                    <h3>Injective On-Chain Telemetry Explorer</h3>
-                    <span id="hydroExplorerTxCount" class="badge-win">2 Transaktionen</span>
-                </div>
-                <div class="fib-table-wrapper">
-                    <table class="fib-table">
-                        <thead>
-                            <tr>
-                                <th>Tx Hash</th>
-                                <th>Methode</th>
-                                <th>Absender</th>
-                                <th>Gas Used</th>
-                                <th>Status</th>
-                                <th>Uhrzeit</th>
-                            </tr>
-                        </thead>
-                        <tbody id="hydroExplorerTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-    </div> <!-- /#hydroView -->
 
 <footer class="app-footer"><div class="container footer-inner">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -1776,7 +1517,10 @@
                 <span onclick="window.scrollToDashboardSection('step2Entscheidung')" style="cursor:pointer;">↗ 2. ENTSCHEIDUNG</span>
                 <span onclick="window.scrollToDashboardSection('step3Chart')" style="cursor:pointer;">↗ 3. CHART</span>
                 <span onclick="window.scrollToDashboardSection('step4Fundamentals')" style="cursor:pointer;">↗ 4. SICHERHEIT</span>
+                <span onclick="window.scrollToDashboardSection('stepAlarme')" style="cursor:pointer;">↗ ALARME</span>
                 <span onclick="window.scrollToDashboardSection('step5Backtest')" style="cursor:pointer;">↗ 5. BACKTEST</span>
+                <a href="/developers" style="color:var(--primary); font-weight:700; text-decoration:none;">↗ ENTWICKLER &amp; MCP-API</a>
+                <a href="/hydro" style="color:var(--text-faint); font-weight:700; text-decoration:none;">↗ HYDRO SANDBOX (DEMO)</a>
             </div>
         </div>
         <div style="font-size: 0.7rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 8px; line-height: 1.45;">
@@ -1849,12 +1593,11 @@
     <div id="toastContainer"></div>
 
     <!-- Scripts -->
-    <script src="fibonacci_engine.js?v=19.0"></script>
-    <script src="hydro_console.js?v=19.0"></script>
-    <script src="copilot_engine.js?v=19.0"></script>
-    <script src="blockworks_intel.js?v=19.0"></script>
-    <script src="daytrader_skill.js?v=19.0"></script>
-    <script src="app.js?v=19.0"></script>
-    <script src="ai_assistant.js?v=19.0"></script>
+    <script src="fibonacci_engine.js?v=20.0"></script>
+    <script src="copilot_engine.js?v=20.0"></script>
+    <script src="blockworks_intel.js?v=20.0"></script>
+    <script src="daytrader_skill.js?v=20.0"></script>
+    <script src="app.js?v=20.0"></script>
+    <script src="ai_assistant.js?v=20.0"></script>
 </body>
 </html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydro Protocol · Testnet-Sandbox (injective-888 Demo)</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css?v=20.0">
+</head>
+<body>
+    <header class="app-header-two-tier">
+        <div class="header-top-wrap">
+            <div class="header-top-tier container">
+                <a href="/" class="brand-container" style="text-decoration:none;">
+                    <span class="brand-monogram">FC</span>
+                    <span class="brand-title">HYDRO PROTOCOL · TESTNET SANDBOX</span>
+                </a>
+                <div class="header-controls">
+                    <span class="demo-tag" style="font-size:0.74rem; padding:4px 10px;">TESTNET-DEMO (INJECTIVE-888)</span>
+                    <a href="/" class="btn-primary-bank" style="text-decoration:none; padding:8px 16px;">← Zurück zum Trading-Orakel</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div style="display:none;">
+        <button id="tabOracleBtn"></button>
+        <button id="tabHydroBtn"></button>
+        <div id="oracleView"></div>
+        <span id="hydroWalletFarmBal"></span>
+        <span id="agentHeartbeatsCount"></span>
+        <input id="wasmContractInput">
+        <button id="btnClearLogs"></button>
+        <button id="hydroAutopilotToggleBtn"></button>
+        <span id="hydroWalletStakedHdro"></span>
+        <div id="hydroTelemetryLogs"></div>
+        <span id="agentGasTotal"></span>
+        <span id="agentCompoundedTotal"></span>
+    </div>
+
+    <div id="hydroView" class="hydro-view-container container" >
+        
+        <section class="hydro-hero-panel">
+            <div class="hydro-hero-top">
+                <div class="hydro-brand-info">
+                    <div class="hydro-logo-badge">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#00F0FF" stroke-width="2.2">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h1 class="hydro-title">HYDRO PROTOCOL</h1>
+                            <span class="hydro-chain-tag">INJECTIVE // injective-888 TESTNET</span>
+                            <span class="hydro-version-tag">SIMULATIONSHARNESS</span>
+                        </div>
+                        <p class="hydro-subtitle">Liquid Staking Derivatives (hINJ), LSDFi Farming Vaults & Autonomous ECC Agent Autopilot</p>
+                    </div>
+                </div>
+
+                <div class="hydro-wallet-card">
+                    <div class="wallet-card-header">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="wallet-status-dot"></span>
+                            <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Wallet:</span>
+                        </div>
+                        <select id="hydroWalletSelect" class="wallet-select-styled">
+                            <option value="keplr" selected>Keplr Wallet (Extension)</option>
+                            <option value="leap">Leap Cosmos (Extension)</option>
+                            <option value="agent">ECC Agent Harness (Worker)</option>
+                        </select>
+                    </div>
+                    <div class="wallet-address-bar">
+                        <span id="hydroActiveAddress" class="wallet-addr-text">inj1keplr97z02r8f8r3uux2q7yvw74qf63u9g460a8</span>
+                    </div>
+                    <div class="wallet-balances-grid">
+                        <div class="bal-chip"><span class="token-sym">INJ:</span> <strong id="hydroWalletInjBal" class="text-inj">145.50 INJ</strong></div>
+                        <div class="bal-chip"><span class="token-sym">hINJ:</span> <strong id="hydroWalletHinjBal" class="text-hinj">32.40 hINJ</strong></div>
+                        <div class="bal-chip"><span class="token-sym">HDRO:</span> <strong id="hydroWalletHdroBal" class="text-hdro">620.00 HDRO</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hydro-stats-row">
+                <div class="hydro-stat-box">
+                    <div class="stat-label">Staking Wechselkurs</div>
+                    <div class="stat-val text-cyan">1 hINJ ≈ 1.0542 INJ</div>
+                </div>
+                <div class="hydro-stat-box">
+                    <div class="stat-label">hINJ Staking APR</div>
+                    <div class="stat-val text-green">16.42% APR</div>
+                </div>
+                <div class="hydro-stat-box">
+                    <div class="stat-label">LSDFi Farm Vault APY</div>
+                    <div class="stat-val text-orange">28.60% APY</div>
+                </div>
+                <div class="hydro-stat-box">
+                    <div class="stat-label">HDRO Governance Staking</div>
+                    <div class="stat-val text-amber">24.85% APR</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hydro Sub-Tabs -->
+        <div class="hydro-subnav">
+            <button class="hydro-tab-btn active" data-tab="stake">LIQUID STAKING (STAKE / UNSTAKE)</button>
+            <button class="hydro-tab-btn" data-tab="vaults">LSDFI FARM VAULTS & HDRO</button>
+            <button class="hydro-tab-btn" data-tab="ecc_agent">ECC AGENT AUTOPILOT</button>
+            <button class="hydro-tab-btn" data-tab="playground">COSMWASM PLAYGROUND</button>
+            <button class="hydro-tab-btn" data-tab="explorer">ON-CHAIN EXPLORER</button>
+        </div>
+
+        <!-- TAB 1: LIQUID STAKING -->
+        <div id="hydroTab_stake" class="hydro-tab-content">
+            <div class="hydro-grid-2col">
+                <div class="hydro-panel">
+                    <div class="panel-header-custom">
+                        <h3>Liquid Staking Terminal</h3>
+                        <div class="mode-pill-toggle">
+                            <button id="hydroStakeModeStake" class="mode-pill-btn active">Stake</button>
+                            <button id="hydroStakeModeUnstake" class="mode-pill-btn">Unstake</button>
+                        </div>
+                    </div>
+
+                    <div id="hydroUnstakeTypeRow" class="unstake-type-grid" >
+                        <button id="hydroUnstakeTypeDelayed" class="unstake-option active">
+                            <div class="unb-opt-title">21-Tage Standard Unbonding</div>
+                            <div class="unb-opt-sub">0.0% Protokollgebühr</div>
+                        </button>
+                        <button id="hydroUnstakeTypeInstant" class="unstake-option">
+                            <div class="unb-opt-title">Sofort-Swap (Instant Burn)</div>
+                            <div class="unb-opt-sub">0.5% AMM Fee</div>
+                        </button>
+                    </div>
+
+                    <div class="hydro-input-box">
+                        <div class="input-box-top">
+                            <span class="input-box-label">Betrag eingeben</span>
+                            <span id="hydroStakeBalanceLabel" class="input-box-bal">Verfügbar: 145.50 INJ</span>
+                        </div>
+                        <div class="input-box-main">
+                            <input type="number" id="hydroStakeAmountInput" placeholder="0.00" step="0.1" min="0.01">
+                            <button id="hydroBtnMaxStake" class="btn-max-pill">MAX</button>
+                        </div>
+                    </div>
+
+                    <div class="stake-preview-box">
+                        <div class="preview-row">
+                            <span class="preview-label">Umtauschkurs:</span>
+                            <span class="preview-val">1 hINJ = 1.0542 INJ</span>
+                        </div>
+                        <div class="preview-row">
+                            <span id="hydroStakeOutputLabel" class="preview-label">Geschätzter Erhalt:</span>
+                            <span id="hydroStakeEstOutput" class="preview-val-highlight">0.0000 hINJ</span>
+                        </div>
+                    </div>
+
+                    <button id="hydroStakeActionBtn" class="btn-hydro-primary">
+                        INJ Staken (Mint hINJ)
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="hydro-panel">
+                        <h4 class="card-eyebrow">// HYDRO PORTFOLIO</h4>
+                        <div class="portfolio-grid">
+                            <div class="port-item">
+                                <span class="port-label">Natives INJ</span>
+                                <span class="port-val text-inj" id="portInjVal">145.50 INJ</span>
+                            </div>
+                            <div class="port-item">
+                                <span class="port-label">Liquid hINJ</span>
+                                <span class="port-val text-hinj" id="portHinjVal">32.40 hINJ</span>
+                            </div>
+                            <div class="port-item">
+                                <span class="port-label">HDRO Token</span>
+                                <span class="port-val text-hdro" id="portHdroVal">620.00 HDRO</span>
+                            </div>
+                            <div class="port-item">
+                                <span class="port-label">Farm Pool #1</span>
+                                <span class="port-val text-cyan" id="portFarmVal">15.00 hINJ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hydro-panel">
+                        <h4 class="card-eyebrow">// UNBONDING WARTESCHLANGE</h4>
+                        <div id="hydroUnbondingQueueList" class="unbond-list-wrapper"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: LSDFI VAULTS -->
+        <div id="hydroTab_vaults" class="hydro-tab-content" >
+            <div class="hydro-grid-2col">
+                <div class="hydro-panel">
+                    <div class="vault-header">
+                        <div class="vault-tag">LSDFI FARM POOL #1</div>
+                        <span class="vault-apy-badge">28.60% APY</span>
+                    </div>
+                    <h3 class="vault-title">hINJ / INJ Liquidity Reserve Farm</h3>
+                    <p class="vault-desc">Liquidität für den Instant-Swap-Pool bereitstellen und automatisiert HDRO verdienen.</p>
+                    <div class="vault-metrics-row">
+                        <div class="v-metric">
+                            <span class="vm-label">Ihre Einlage:</span>
+                            <span class="vm-val text-hinj" id="vaultFarmDeposited">15.00 hINJ</span>
+                        </div>
+                        <div class="v-metric">
+                            <span class="vm-label">Ausstehende Prämien:</span>
+                            <span class="vm-val text-green" id="vaultFarmRewards">2.45 HDRO</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button id="btnFarmDeposit" class="btn-hydro-primary" style="flex: 1;">+ 5.0 hINJ Einzahlen</button>
+                        <button id="btnFarmClaim" class="btn-hydro-secondary" style="flex: 1;">Prämien Claimen</button>
+                    </div>
+                </div>
+
+                <div class="hydro-panel">
+                    <div class="vault-header">
+                        <div class="vault-tag">GOVERNANCE & REVENUE SHARE</div>
+                        <span class="vault-apy-badge" style="background: rgba(255, 184, 0, 0.15); color: var(--accent-amber);">24.85% APR</span>
+                    </div>
+                    <h3 class="vault-title">HDRO Revenue Sharing Vault</h3>
+                    <p class="vault-desc">Staken Sie HDRO Token, um an allen Protokollgebühren beteiligt zu werden.</p>
+                    <div class="vault-metrics-row">
+                        <div class="v-metric">
+                            <span class="vm-label">Gestaktes HDRO:</span>
+                            <span class="vm-val text-hdro" id="vaultHdroDeposited">200.00 HDRO</span>
+                        </div>
+                        <div class="v-metric">
+                            <span class="vm-label">Umsatzbeteiligung:</span>
+                            <span class="vm-val text-inj" id="vaultHdroRewards">0.84 INJ</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                        <button id="btnHdroStake" class="btn-hydro-primary" style="flex: 1;">+ 50 HDRO Staken</button>
+                        <button id="btnHdroClaim" class="btn-hydro-secondary" style="flex: 1;">Claimen</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: ECC AGENT AUTOPILOT -->
+        <div id="hydroTab_ecc_agent" class="hydro-tab-content" >
+            <div class="hydro-grid-2col">
+                <div class="hydro-panel">
+                    <div class="panel-header-custom">
+                        <h3>ECC Agent Autopilot</h3>
+                        <div id="hydroAutopilotStatusBadge" class="status-badge-idle">
+                            <span class="radar-dot"></span>
+                            <span id="hydroAutopilotStatusText">STANDBY / IDLE</span>
+                        </div>
+                    </div>
+                    <div class="agent-card-inner">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span class="agent-setting-label">Takt-Intervall (Heartbeat):</span>
+                            <div class="agent-intervals-group">
+                                <button class="agent-interval-btn" data-sec="2">2s</button>
+                                <button class="agent-interval-btn active" data-sec="4">4s</button>
+                                <button class="agent-interval-btn" data-sec="8">8s</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="agent-stats-grid">
+                        <div class="agent-stat-item">
+                            <span class="as-label">Reinvestiert</span>
+                            <span class="as-val text-cyan" id="agentTotalCompounded">48.20 INJ</span>
+                        </div>
+                        <div class="agent-stat-item">
+                            <span class="as-label">Ausführungen</span>
+                            <span class="as-val" id="agentExecutionsCount">142 Tx</span>
+                        </div>
+                        <div class="agent-stat-item">
+                            <span class="as-label">Gas gespart</span>
+                            <span class="as-val text-green" id="agentGasSaved">0.84 INJ</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem;">
+                        <button id="btnToggleAutopilot" class="btn-hydro-primary">
+                            ▶ Autopilot starten (Harness)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <span class="terminal-title">AGENT RUNTIME LOGS</span>
+                        <button id="btnClearAgentLogs" class="terminal-btn-clear">CLEAR</button>
+                    </div>
+                    <div id="hydroAgentTerminalLogs" class="terminal-body">
+                        <div class="terminal-line text-cyan">// ECC Agent Daemon initialisiert.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: PLAYGROUND -->
+        <div id="hydroTab_playground" class="hydro-tab-content" >
+            <div class="hydro-grid-2col">
+                <div class="hydro-panel">
+                    <h3>CosmWasm Message Tester</h3>
+                    <div style="margin: 10px 0;">
+                        <textarea id="wasmMsgTextarea" rows="8" class="wasm-json-textarea"></textarea>
+                        <div id="wasmJsonError" class="wasm-json-error" ></div>
+                    </div>
+                    <button id="wasmBroadcastBtn" class="btn-hydro-primary">Nachricht broadcasten</button>
+                </div>
+                <div class="hydro-panel">
+                    <h4>Response:</h4>
+                    <pre id="wasmExecOutput" class="wasm-response-box">{"status": "ready"}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: ON-CHAIN EXPLORER -->
+        <div id="hydroTab_explorer" class="hydro-tab-content" >
+            <div class="hydro-panel">
+                <div class="panel-header-custom">
+                    <h3>Injective On-Chain Telemetry Explorer</h3>
+                    <span id="hydroExplorerTxCount" class="badge-win">2 Transaktionen</span>
+                </div>
+                <div class="fib-table-wrapper">
+                    <table class="fib-table">
+                        <thead>
+                            <tr>
+                                <th>Tx Hash</th>
+                                <th>Methode</th>
+                                <th>Absender</th>
+                                <th>Gas Used</th>
+                                <th>Status</th>
+                                <th>Uhrzeit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hydroExplorerTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- /#hydroView -->
+
+    <div id="toastContainer"></div>
+    <script src="hydro_console.js?v=20.0"></script>
+</body>
+</html>

@@ -311,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ALL_DASHBOARD_SECTIONS = [
         'sectionHero', 'sectionDemoKpis', 'sectionDemoPositions',
         'step3Chart', 'step1KaufRadar', 'step2Entscheidung',
-        'stepDaytraderSkill', 'step4Fundamentals', 'step5Backtest', 'step6ProTools'
+        'stepDaytraderSkill', 'step4Fundamentals', 'stepAlarme', 'step5Backtest'
     ];
 
     window.setDashboardViewMode = function(modeKey) {
@@ -331,7 +331,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'step2Entscheidung': ['step2Entscheidung'],
             'step3Chart': ['step3Chart'],
             'stepDaytraderSkill': ['stepDaytraderSkill'],
-            'step4Fundamentals': ['step4Fundamentals', 'step6ProTools'],
+            'step4Fundamentals': ['step4Fundamentals'],
+            'stepAlarme': ['stepAlarme'],
             'step5Backtest': ['step5Backtest']
         };
         const visibleIds = groups[currentViewMode] || ALL_DASHBOARD_SECTIONS;
@@ -385,8 +386,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'step3Chart': 'tabNavChart',
             'stepDaytraderSkill': 'tabNavDaytrader',
             'step4Fundamentals': 'tabNavSafety',
-            'step5Backtest': 'tabNavBacktest',
-            'step6ProTools': 'tabNavSafety'
+            'stepAlarme': 'tabNavAlerts',
+            'step5Backtest': 'tabNavBacktest'
         };
         const targetTabId = tabMap[sectionId];
         if (targetTabId) {
@@ -642,12 +643,12 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Timeframe Selector
+        // Timeframe Selector (syncs header + inline chart timeframe buttons)
         tfBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                tfBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentTimeframe = btn.getAttribute('data-tf');
+                const targetTf = btn.getAttribute('data-tf');
+                tfBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tf') === targetTf));
+                currentTimeframe = targetTf;
                 showToast(`Zeitrahmen geändert: ${currentTimeframe}`);
                 fetchData();
             });
@@ -1156,6 +1157,9 @@ document.addEventListener('DOMContentLoaded', () => {
         checkAlerts(oracleSignal, fib, currentPrice);
         if (window.CopilotEngine && typeof window.CopilotEngine.runInvestmentCheck === 'function') {
             window.CopilotEngine.runInvestmentCheck();
+        }
+        if (window.AiAssistant && typeof window.AiAssistant.syncWithTruth === 'function') {
+            window.AiAssistant.syncWithTruth();
         }
         if (window.BlockworksIntel && typeof window.BlockworksIntel.syncWithTruth === 'function') {
             window.BlockworksIntel.syncWithTruth();
@@ -2166,6 +2170,22 @@ document.addEventListener('DOMContentLoaded', () => {
     window.closeGuidedTour = function() {
         const bar = document.getElementById('guidedTourBar');
         if (bar) bar.style.display = 'none';
+    };
+
+    window.switchRadarSubTab = function(subKey) {
+        ['picks', 'selector', 'ranking'].forEach(k => {
+            const pane = document.getElementById('radarPane_' + k);
+            const btn = document.getElementById('radarSubBtn_' + k);
+            if (pane) pane.style.display = (k === subKey) ? '' : 'none';
+            if (btn) btn.classList.toggle('active', k === subKey);
+        });
+    };
+
+    window.toggleMarketOverviewCols = function(btn) {
+        const tbl = document.querySelector('.market-ov-table');
+        if (!tbl) return;
+        const compact = tbl.classList.toggle('ov-compact-cols');
+        if (btn) btn.textContent = compact ? 'Alle OHLC-Spalten zeigen' : 'OHLC ausblenden (Kompakt)';
     };
 
     setupGlobalSearch();
