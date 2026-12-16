@@ -604,10 +604,10 @@ body:not(.page-overview) .assistant-shell {
   background: linear-gradient(160deg, var(--panel-2) 0%, var(--panel) 65%, #091315 100%);
   border: 1px solid var(--line);
   border-radius: 22px;
-  padding: 24px;
+  padding: 22px;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.9fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
   align-items: stretch;
 }
 
@@ -750,13 +750,15 @@ body:not(.page-overview) .assistant-shell {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 9px 10px;
+  padding: 9px 8px;
 }
 
 .mini-stat span {
   display: block;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
   color: var(--muted);
 }
 
@@ -764,10 +766,8 @@ body:not(.page-overview) .assistant-shell {
   display: block;
   margin-top: 2px;
   font-family: var(--mono);
-  font-size: 13.5px;
+  font-size: 12.5px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--ink);
 }
 
@@ -1371,6 +1371,12 @@ tbody tr:last-child td {
 @media (max-width: 1380px) {
   body.page-overview .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1300px) and (min-width: 1221px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
