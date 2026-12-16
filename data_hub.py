@@ -1370,13 +1370,25 @@ def chat_assistant_ai(query="", asset="BTCUSDT", currency="EUR", context=None):
     stop_cov = ctx.get("stopCoverage")
     disclaimer = "\n\n_Hinweis: Automatisierte Marktanalyse zu Bildungszwecken — keine Anlageberatung und keine Renditegarantie._"
 
+    def fmt_curr(val):
+        num = float(val or 0)
+        if currency == "EUR":
+            s = f"{num:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            return f"{s} €"
+        return f"${num:,.2f}"
+
+    def fmt_pct_de(val):
+        return f"{float(val or 0):+.2f}%".replace(".", ",")
+
     # 1. Portfolio & Risk Audit Question
     if any(k in q for k in ["portfolio", "depot", "bestand", "drawdown", "guv", "pnl", "absicherung", "schwachstelle"]):
         if port_val is not None:
+            dd_str = f"{float(port_dd or 0):.2f}%".replace(".", ",")
+            risk_str = str(port_risk or "—").replace(".", ",")
             reply_lines = [
                 "**Aktuelle Portfolio- & Risikoanalyse (Falcon Cash):**",
-                f"• **Portfoliowert:** {curr_symbol}{float(port_val):,.2f} (Tages-GuV: {float(port_daily or 0):+.2f}%)",
-                f"• **Risiko-Score & Drawdown:** Score {port_risk or '—'} / 10 | Aktueller Drawdown: {float(port_dd or 0):.2f}%",
+                f"• **Portfoliowert:** {fmt_curr(port_val)} (Tages-GuV: {fmt_pct_de(port_daily)})",
+                f"• **Risiko-Score & Drawdown:** Score {risk_str} / 10 | Aktueller Drawdown: {dd_str}",
                 f"• **Stop-Loss-Abdeckung:** {stop_cov or 'Prüfung in Portfolio-Ansicht'}",
                 "\nÖffnen Sie den Bereich **Portfolio**, um Positionen hinzuzufügen, Einstiegskurse anzupassen oder fehlende Stop-Loss-Marken zu setzen."
             ]

@@ -45,12 +45,38 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: clip;
   background: radial-gradient(circle at 14% 0%, #102627 0%, #081012 46%, #060b0d 100%);
   color: var(--ink);
   font-family: var(--display);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-color: var(--line-strong) #091214;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #091214;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+
+[hidden],
+.banner-status[hidden],
+.btn[hidden] {
+  display: none;
 }
 
 .sr-only {
@@ -555,7 +581,7 @@ textarea:focus-visible,
 }
 
 body.page-overview .view-shell {
-  grid-template-columns: minmax(0, 1.65fr) 390px;
+  grid-template-columns: minmax(0, 1.7fr) 368px;
 }
 
 .pages-stack {
@@ -720,6 +746,7 @@ body:not(.page-overview) .assistant-shell {
 }
 
 .mini-stat {
+  min-width: 0;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -737,7 +764,10 @@ body:not(.page-overview) .assistant-shell {
   display: block;
   margin-top: 2px;
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ink);
 }
 
@@ -745,15 +775,16 @@ body:not(.page-overview) .assistant-shell {
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .kpi {
+  min-width: 0;
   text-align: left;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r);
-  padding: 18px;
+  padding: 16px;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -770,7 +801,7 @@ body:not(.page-overview) .assistant-shell {
 .kpi-label {
   font-family: var(--mono);
   font-size: 11.5px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -778,9 +809,12 @@ body:not(.page-overview) .assistant-shell {
 .kpi-val {
   display: block;
   margin-top: 8px;
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: clamp(18px, 1.45vw, 23px);
   font-weight: 800;
   letter-spacing: -0.025em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1334,10 +1368,20 @@ tbody tr:last-child td {
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS (Tablet & Mobile — ALL 6 pages reachable!)
    ========================================================================== */
+@media (max-width: 1380px) {
+  body.page-overview .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1220px) {
   body.page-overview .view-shell,
   .view-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.page-overview .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   body:not(.page-overview) .assistant-shell,
@@ -1385,16 +1429,32 @@ tbody tr:last-child td {
 
 @media (max-width: 960px) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .side {
     position: static;
     height: auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     padding: 12px 14px;
     gap: 10px;
+  }
+
+  .main,
+  .topbar,
+  .view,
+  .view-shell,
+  .pages-stack,
+  .page,
+  .panel,
+  .hero,
+  .signal-spot {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .side .brand,
@@ -1405,22 +1465,22 @@ tbody tr:last-child td {
 
   .side-navs {
     display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: thin;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
   }
 
   .nav-grp {
-    display: flex;
-    gap: 6px;
-    flex-shrink: 0;
+    display: contents;
   }
 
   .nav-btn {
     width: auto;
+    flex: 1 1 auto;
+    justify-content: center;
     white-space: nowrap;
-    padding: 10px 14px;
+    padding: 9px 12px;
   }
 
   .mobile-brand {
@@ -1428,42 +1488,85 @@ tbody tr:last-child td {
   }
 
   .topbar {
-    padding: 10px 16px;
+    padding: 10px 14px;
+    flex-wrap: wrap;
   }
 
+  body.page-overview .kpis,
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hero {
-    grid-template-columns: 1fr;
-    padding: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
   }
 
   .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 620px) {
   .view {
-    padding: 14px 14px 96px;
+    padding: 14px 12px 96px;
+  }
+
+  .side-navs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .nav-btn {
+    padding: 8px 6px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .nav-btn-inner {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .nav-btn .ico {
+    display: none;
+  }
+
+  .nav-badge {
+    padding: 1px 5px;
+    font-size: 10px;
   }
 
   .topbar {
-    gap: 10px;
+    gap: 8px;
   }
 
   .crumb {
     display: none;
   }
 
+  .top-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  body.page-overview .kpis,
   .kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .signal-spot-grid,
   .form-2col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signal-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

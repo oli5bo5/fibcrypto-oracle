@@ -73,10 +73,10 @@
   const DEFAULT_WATCHLIST = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'NVDA', 'SAP.DE', 'SPX', 'DAX', 'XAU'];
 
   const DEFAULT_DEMO_POSITIONS = [
-    { id: 'pos-btc', symbol: 'BTCUSDT', qty: 0.25, entryUSD: 79200, stopUSD: 74500 },
-    { id: 'pos-eth', symbol: 'ETHUSDT', qty: 2.2, entryUSD: 2480, stopUSD: 2290 },
-    { id: 'pos-nvda', symbol: 'NVDA', qty: 18, entryUSD: 118, stopUSD: 109 },
-    { id: 'pos-sap', symbol: 'SAP.DE', qty: 14, entryUSD: 232, stopUSD: null }
+    { id: 'pos-btc', symbol: 'BTCUSDT', qty: 0.25, entryUSD: 42800, stopUSD: 39800 },
+    { id: 'pos-eth', symbol: 'ETHUSDT', qty: 2.2, entryUSD: 2150, stopUSD: 1980 },
+    { id: 'pos-nvda', symbol: 'NVDA', qty: 14, entryUSD: 122, stopUSD: 112 },
+    { id: 'pos-sap', symbol: 'SAP.DE', qty: 12, entryUSD: 235, stopUSD: null }
   ];
 
   const DEFAULT_CUSTOM_SIGNALS = [
@@ -489,6 +489,7 @@
     state.lastUpdatedAt = new Date();
     computePortfolioMetrics();
     renderAll();
+    updateInitialAssistantGreeting();
   }
 
   async function fetchKlinesOnly(symbol, interval) {
@@ -805,7 +806,7 @@
         badge.textContent = sigWord;
       }
       if (dirEl) {
-        dirEl.textContent = s.signal === 'BUY' ? 'Bullish ↑' : (s.signal === 'SELL' ? 'Bearish ↓' : 'Seitwärts →');
+        dirEl.textContent = s.signal === 'BUY' ? 'Bullish ↑' : (s.signal === 'SELL' ? 'Bearish ↓' : 'Neutral →');
         dirEl.className = s.signal === 'BUY' ? 'up' : (s.signal === 'SELL' ? 'down' : 'warn');
       }
       if (confEl) confEl.textContent = `${s.confidence} %`;
@@ -921,15 +922,15 @@
     const peakVal = Math.max(...points, pm.totalCostUSD);
     const guardVal = peakVal * (1 - state.settings.maxDrawdownPct / 100);
     const allVals = points.concat([guardVal]);
-    const minY = Math.min(...allVals) * 0.985;
-    const maxY = Math.max(...allVals) * 1.015;
+    const minY = Math.min(...allVals) * 0.96;
+    const maxY = Math.max(...allVals) * 1.02;
     const spanY = Math.max(1, maxY - minY);
 
     const W = 560;
-    const H = 200;
+    const H = 210;
     const padL = 12;
     const padR = 12;
-    const padT = 16;
+    const padT = 18;
     const padB = 28;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
@@ -942,7 +943,8 @@
 
     const linePath = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
     const areaPath = `${linePath} L${coords[coords.length - 1].x} ${padT + plotH} L${coords[0].x} ${padT + plotH} Z`;
-    const guardY = (padT + (1 - (guardVal - minY) / spanY) * plotH).toFixed(1);
+    const guardY = Number((padT + (1 - (guardVal - minY) / spanY) * plotH).toFixed(1));
+    const guardTextY = Math.min(H - 32, guardY + 14);
     const lastPt = coords[coords.length - 1];
 
     wrap.innerHTML = `
@@ -954,7 +956,7 @@
           </linearGradient>
         </defs>
         <line x1="${padL}" y1="${guardY}" x2="${W - padR}" y2="${guardY}" stroke="#f7c873" stroke-width="1.4" stroke-dasharray="5 5"/>
-        <text x="${padL + 4}" y="${Math.max(14, Number(guardY) - 5)}" fill="#f7c873" font-family="DM Mono, monospace" font-size="11">Schutzgrenze (-${state.settings.maxDrawdownPct}%): ${escHtml(formatMoneyFromUsd(guardVal, 0))}</text>
+        <text x="${W - padR}" y="${guardTextY}" text-anchor="end" fill="#f7c873" font-family="DM Mono, monospace" font-size="11">Schutzgrenze (-${state.settings.maxDrawdownPct}%): ${escHtml(formatMoneyFromUsd(guardVal, 0))}</text>
         <path d="${areaPath}" fill="url(#fcAreaGrad)"/>
         <path d="${linePath}" fill="none" stroke="#83f2c0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
         <circle cx="${lastPt.x}" cy="${lastPt.y}" r="4.5" fill="#83f2c0" stroke="#081012" stroke-width="2"/>
@@ -1577,25 +1579,45 @@
   // =========================================================================
   // FALCON ASSISTANT (LIVE API + LOCAL FALLBACK, NO CANNED FAKE CONVERSATION)
   // =========================================================================
+  function buildInitialAssistantText() {
+    const meta = findAssetMeta(state.selectedAsset);
+    const pm = state.portfolioMetrics;
+    if (state.feedStatus === 'loading' && !state.lastUpdatedAt) {
+      return `Verbinde mit Live-Marktdaten (${meta.display})…`;
+    }
+    const pmText = pm && pm.enriched.length > 0
+      ? `Aktueller Portfoliowert: ${formatMoneyFromUsd(pm.totalValueUSD, 2)} (${pm.protectionStatus}).`
+      : 'Derzeit sind keine Positionen im Depot hinterlegt.';
+    return `Verbunden mit Live-Daten (${meta.display}). ${pmText}\nStellen Sie eine Frage zu Signalen, Assets, Portfolio oder Stop-Loss-Regeln — oder nutzen Sie eine Schnellfrage oben.`;
+  }
+
   function ensureInitialAssistantMessage() {
     const box = document.getElementById('chatHistory');
     if (!box || box.children.length > 0) return;
 
-    const meta = findAssetMeta(state.selectedAsset);
-    const pm = state.portfolioMetrics;
-    const pmText = pm && pm.enriched.length > 0
-      ? `Aktueller Portfoliowert: ${formatMoneyFromUsd(pm.totalValueUSD, 2)} (${pm.protectionStatus}).`
-      : 'Derzeit sind keine Positionen im Depot hinterlegt.';
-
-    appendChatMessage('bot', {
+    const payload = {
       title: 'Falcon Assistant bereit',
-      reply: `Verbunden mit Live-Daten (${meta.display}). ${pmText}\nStellen Sie eine Frage zu Signalen, Assets, Portfolio oder Stop-Loss-Regeln — oder nutzen Sie eine Schnellfrage oben.`,
+      reply: buildInitialAssistantText(),
       actions: []
-    });
+    };
+    const div = document.createElement('div');
+    div.className = 'msg bot';
+    div.id = 'initialAssistantMsg';
+    div.innerHTML = `<span class="msg-title">${escHtml(payload.title)}</span><div class="msg-body-text">${formatAssistantMarkdownSafe(payload.reply)}</div>`;
+    box.appendChild(div);
+  }
+
+  function updateInitialAssistantGreeting() {
+    const bodyText = document.querySelector('#initialAssistantMsg .msg-body-text');
+    if (bodyText) {
+      bodyText.innerHTML = formatAssistantMarkdownSafe(buildInitialAssistantText());
+    }
   }
 
   function formatAssistantMarkdownSafe(text) {
-    return escHtml(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return escHtml(text)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|\s)_([^_]+)_/g, '$1<em>$2</em>');
   }
 
   function appendChatMessage(role, payload) {
